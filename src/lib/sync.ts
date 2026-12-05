@@ -6,7 +6,7 @@ import {
   migrateLegacy, notify, serial, setOwner, type Op, type TaskRec
 } from './tasks'
 import {
-  claimLocalEvents, countLocalEvents, evtNotify, evtSerial,
+  claimLocalEvents, countLocalEvents, evtHooks, evtNotify, evtSerial,
   getEvent, listEventOps, listEvents, migrateLocalEvents, setEvtOwner,
   type EventOp, type EventRec
 } from './events'
@@ -565,6 +565,7 @@ export async function startSync() {
   setEvtOwner(session?.uid ?? 'local')
   put({ signedIn: !!session, email: session?.email ?? null, phase: session ? (navigator.onLine ? 'syncing' : 'offline') : 'local' })
   hooks.write = () => { refreshCounts().catch(() => undefined); kick() }
+  evtHooks.write = () => { refreshCounts().catch(() => undefined); kick() }
   addEventListener('online', () => kick(0))
   addEventListener('offline', () => session && put({ phase: 'offline' }))
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') kick(0) })

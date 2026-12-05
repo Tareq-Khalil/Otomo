@@ -34,6 +34,7 @@ let evtOwnerReady = false
 const evtListeners = new Set<() => void>()
 
 export const evtNotify = () => evtListeners.forEach(l => l())
+export const evtHooks = { write: () => {} }
 export const setEvtOwner = (o: string) => { evtOwner = o; evtOwnerReady = true; evtNotify() }
 export const getEvtOwner = () => evtOwner
 
@@ -70,6 +71,7 @@ async function commitEvent(rec: EventRec) {
     return queue ? t.objectStore('eventsOutbox').put(newEventOp(rec)) : w
   })
   evtNotify()
+  evtHooks.write()
 }
 
 export type EventInput = {

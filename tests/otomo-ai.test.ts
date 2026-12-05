@@ -68,6 +68,10 @@ test('Otomo direct task and event requests parse only explicit supported changes
   assert.deepEqual(parseDirectActionRequest('Could you add a session Study group on Friday?'), {
     type: 'request_event_details',
   })
+  assert.deepEqual(
+    parseDirectActionRequest('can you add to my schedule a session for SolidWorks session at between 10 am today till 1:00 a.m. tomorrow'),
+    { type: 'request_event_details' }
+  )
   assert.deepEqual(parseDirectActionRequest('أضف مهمة مراجعة الفصل'), {
     type: 'create_task',
     title: 'مراجعة الفصل',
