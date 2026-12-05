@@ -13,6 +13,8 @@ export interface State {
   faculty: string;
   /** Academic level, e.g. 1. 0 = not yet set. */
   level: number;
+  /** Whether a BAS Level 1 student attends provisional English. */
+  isProvisionalStudent: boolean;
   /** Student code / ID, e.g. '120260123'. */
   code: string;
   theme: 'dark' | 'light'; 

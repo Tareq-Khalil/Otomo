@@ -19,6 +19,7 @@ export function StudentCard() {
   const [level, setLevel] = useState(s.level || 1)
   const [group, setGroup] = useState(s.group || 1)
   const [section, setSection] = useState(s.section || 1)
+  const [isProvisionalStudent, setIsProvisionalStudent] = useState(s.isProvisionalStudent ?? true)
   const [code, setCode] = useState(s.code || '')
   const [saving, setSaving] = useState(false)
   const [statusMsg, setStatusMsg] = useState('')
@@ -35,6 +36,7 @@ export function StudentCard() {
     setLevel(s.level || 1)
     setGroup(s.group || 1)
     setSection(s.section || 1)
+    setIsProvisionalStudent(s.isProvisionalStudent ?? true)
     setCode(s.code || '')
     setStatusMsg('')
     setEditOpen(true)
@@ -63,6 +65,7 @@ export function StudentCard() {
       level,
       group,
       section,
+      isProvisionalStudent,
       code: code.trim()
     }
     set(updated)
@@ -331,6 +334,23 @@ export function StudentCard() {
               </select>
             </div>
           </div>
+
+          {faculty === 'bas' && level === 1 && (
+            <label className="flex items-start gap-3 rounded-xl border border-line bg-bg p-3.5">
+              <input
+                type="checkbox"
+                checked={isProvisionalStudent}
+                onChange={e => setIsProvisionalStudent(e.target.checked)}
+                className="mt-0.5 h-4 w-4 shrink-0 rounded accent-accent"
+              />
+              <span>
+                <span className="block text-sm font-medium text-ink">I attend provisional English</span>
+                <span className="mt-1 block text-xs leading-relaxed text-mute">
+                  Turn this off if you are not a provisional student. ENG-PRV classes will be hidden from your schedule and Otomo's course list. This choice is saved on this device.
+                </span>
+              </span>
+            </label>
+          )}
 
           {statusMsg && (
             <p className="text-xs text-accent bg-accent/10 border border-accent/20 rounded-xl p-3">

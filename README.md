@@ -2,7 +2,7 @@
 
 A local-first academic companion, timetable, exam hall locator, offline task manager, and focus timer designed for E-JUST (Egypt-Japan University of Science and Technology) students.
 
-FoE, BAS Level 1, and CSIT Level 1 timetables are supported. Otomo-chan tries hosted AI when the app owner configures it; if it is unavailable, her built-in study and app-help fallback works without downloading a model or using the device's GPU. See [the online AI deployment guide](./docs/OTOMO_AI_ECOSYSTEM.md) for the one-time optional Cloudflare Workers AI setup and its free-tier limits.
+FoE, BAS Level 1, and CSIT Level 1 timetables are supported. The BAS runtime schedule follows the Fall 2026 workbook: Sections 1–3 are the BIO track, Sections 4–5 are the CHM/MAS/PHY/SPS track, and Sections 4–5 share the same schedule except for Monday's Math/CS split. BAS group choices map to G1 (Sections 1–2), G2 (Section 3), and G3 (Sections 4–5). Its mapping is in `src/lib/basSchedule.ts`; `public/data-bas-l1.json` is preserved as-is. Otomo-chan tries hosted AI when the app owner configures it; if it is unavailable, her built-in study and app-help fallback works without downloading a model or using the device's GPU. See [the online AI deployment guide](./docs/OTOMO_AI_ECOSYSTEM.md) for the one-time optional Cloudflare Workers AI setup and its free-tier limits.
 
 Built with **React 19**, **Vite 6**, **TypeScript**, **Tailwind CSS v4**, **Motion**, and **Vite PWA (Workbox)** with a Japanese anime aesthetic. Supports English, 日本語, and Rōmaji.
 

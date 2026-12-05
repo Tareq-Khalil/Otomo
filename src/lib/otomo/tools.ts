@@ -13,7 +13,7 @@ import {
   updateTask as idbUpdateTask,
 } from '@/lib/tasks'
 import { createEvent as idbCreateEvent, listEvents as idbListEvents, updateEvent as idbUpdateEvent } from '@/lib/events'
-import { eventsOn, forSection, info } from '@/lib/schedule'
+import { eventsOn, forStudentSection, info } from '@/lib/schedule'
 import { getRoomForCode, getUpcomingExams, isMidtermWeek, type ExamData } from '@/lib/exams'
 import { addDays, iso } from '@/lib/time'
 import { proposeMemory } from './memory'
@@ -426,7 +426,7 @@ const getCoursesTool: ToolDefinition = {
   parameters: {},
   async execute(_args, ctx) {
     const sectionKey = String(ctx.state.section || '')
-    const sectionEvents = forSection(ctx.data, ctx.state.section)
+    const sectionEvents = forStudentSection(ctx.state, ctx.data)
     const seen = new Set<string>()
     const courses: { code: string; name: string; color: string }[] = []
 

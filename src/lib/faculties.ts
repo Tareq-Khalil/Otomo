@@ -99,7 +99,7 @@ export const getSections = (facultyId: string, group: number): number[] => {
   const fac = getFaculty(facultyId)
   if (!fac) return []
   if (facultyId === 'bas') {
-    const sections: Record<number, number[]> = { 1: [1, 2], 2: [3, 4], 3: [5] }
+    const sections: Record<number, number[]> = { 1: [1, 2], 2: [3], 3: [4, 5] }
     return sections[group] ?? []
   }
   if (facultyId === 'csit') {
@@ -108,3 +108,6 @@ export const getSections = (facultyId: string, group: number): number[] => {
   }
   return Array.from({ length: fac.sectionsPerGroup }, (_, i) => (group - 1) * fac.sectionsPerGroup + i + 1)
 }
+
+export const getGroupForSection = (facultyId: string, section: number): number | undefined =>
+  getGroups(facultyId).find(group => getSections(facultyId, group).includes(section))

@@ -1,0 +1,97 @@
+import type { Data, Ev } from './types'
+
+const event = (
+  course: string,
+  title: string,
+  day: number,
+  start: string,
+  end: string,
+  room = '',
+  staff = ''
+): Ev => ({ course, title, day, start, end, room, staff })
+
+// Transcribed from the BAS Fall 2026 workbook; the user's JSON remains untouched.
+const BAS_SCHEDULES: Data['schedules'] = {
+  '1': [
+    event('ENG-PRV', 'Class', 0, '09:00', '10:40'),
+    event('CSC-115', 'Laboratory', 0, '10:45', '12:25', 'B17-G22'),
+    event('LRA-208', 'Lecture', 1, '12:30', '14:10', 'Blue Hall', 'Dr. Ahmed Hamed'),
+    event('CSC-115', 'Lecture', 1, '14:15', '15:05', 'B10-Theater', 'Dr. Mostafa Elsayed'),
+    event('LRA-401', 'Lecture', 2, '09:00', '10:40'),
+    event('BIO-116', 'Lecture', 2, '10:45', '12:25', 'B10-Theater', 'Prof. Ahmed Osman'),
+    event('BIO-116', 'Laboratory', 2, '14:15', '15:55', 'B25-G15'),
+    event('BIO-114 / BIO-113', 'Biological Science Elective 1 lecture', 3, '09:00', '10:40', 'B17-F1-15 / B17-F1-16', 'Prof. Amr NassrAllah / Prof. Marwa Fakhr'),
+    event('BIO-114 / BIO-113', 'Biological Science Elective 1 laboratory', 3, '10:45', '12:25', 'B25-G15 / B25-F1-04', 'Prof. Amr NassrAllah / Prof. Marwa Fakhr'),
+    event('PHY-113B', 'Lecture', 3, '12:30', '14:10', 'B10-Theater', 'Prof. Mohsen Ghali'),
+    event('CHM-113', 'Lecture', 3, '14:15', '15:55', 'B17-Theater', 'Prof. Mohamed ElKholey'),
+    event('LAB-COE', 'Laboratory', 4, '09:00', '12:25', 'CoE'),
+    event('ENG-PRV', 'Class', 4, '12:30', '14:10'),
+  ],
+  '2': [
+    event('ENG-PRV', 'Class', 0, '09:00', '10:40'),
+    event('CSC-115', 'Laboratory', 0, '12:30', '14:10', 'B17-G22'),
+    event('LRA-208', 'Lecture', 1, '12:30', '14:10', 'Blue Hall', 'Dr. Ahmed Hamed'),
+    event('CSC-115', 'Lecture', 1, '14:15', '15:05', 'B10-Theater', 'Dr. Mostafa Elsayed'),
+    event('LRA-401', 'Lecture', 2, '09:00', '10:40'),
+    event('BIO-116', 'Lecture', 2, '10:45', '12:25', 'B10-Theater', 'Prof. Ahmed Osman'),
+    event('BIO-116', 'Laboratory', 2, '12:30', '14:10', 'B25-G15'),
+    event('BIO-116', 'Laboratory', 2, '14:15', '15:55', 'B25-G15'),
+    event('BIO-114 / BIO-113', 'Biological Science Elective 1 lecture', 3, '09:00', '10:40', 'B17-F1-15 / B17-F1-16', 'Prof. Amr NassrAllah / Prof. Marwa Fakhr'),
+    event('BIO-114 / BIO-113', 'Biological Science Elective 1 laboratory', 3, '10:45', '12:25', 'B25-G15 / B25-F1-04', 'Prof. Amr NassrAllah / Prof. Marwa Fakhr'),
+    event('PHY-113B', 'Lecture', 3, '12:30', '14:10', 'B10-Theater', 'Prof. Mohsen Ghali'),
+    event('CHM-113', 'Lecture', 3, '14:15', '15:55', 'B17-Theater', 'Prof. Mohamed ElKholey'),
+    event('LAB-COE', 'Laboratory', 4, '09:00', '12:25', 'CoE'),
+    event('ENG-PRV', 'Class', 4, '12:30', '14:10'),
+  ],
+  '3': [
+    event('ENG-PRV', 'Class', 0, '09:00', '10:40'),
+    event('CSC-115', 'Laboratory', 0, '14:15', '15:55', 'B17-G-1'),
+    event('LRA-208', 'Lecture', 1, '12:30', '14:10', 'Blue Hall', 'Dr. Ahmed Hamed'),
+    event('CSC-115', 'Lecture', 1, '14:15', '15:05', 'B10-Theater', 'Dr. Mostafa Elsayed'),
+    event('LRA-401', 'Lecture', 2, '09:00', '10:40'),
+    event('BIO-116', 'Lecture', 2, '10:45', '12:25', 'B10-Theater', 'Prof. Ahmed Osman'),
+    event('BIO-116', 'Laboratory', 2, '12:30', '14:10', 'B25-G15'),
+    event('BIO-114 / BIO-113', 'Biological Science Elective 1 lecture', 3, '09:00', '10:40', 'B17-F1-15 / B17-F1-16', 'Prof. Amr NassrAllah / Prof. Marwa Fakhr'),
+    event('BIO-114 / BIO-113', 'Biological Science Elective 1 laboratory', 3, '10:45', '12:25', 'B25-G15 / B25-F1-04', 'Prof. Amr NassrAllah / Prof. Marwa Fakhr'),
+    event('PHY-113B', 'Lecture', 3, '12:30', '14:10', 'B10-Theater', 'Prof. Mohsen Ghali'),
+    event('CHM-113', 'Lecture', 3, '14:15', '15:55', 'B17-Theater', 'Prof. Mohamed ElKholey'),
+    event('LAB-COE', 'Laboratory', 4, '09:00', '12:25', 'CoE'),
+    event('ENG-PRV', 'Class', 4, '12:30', '14:10'),
+  ],
+  '4': [
+    event('ENG-PRV', 'Class', 0, '09:00', '10:40'),
+    event('BIO-112', 'Lecture', 0, '12:30', '14:10', 'B10-1-6', 'Prof. Wael ElSayed'),
+    event('MTH-111', 'Lecture', 0, '14:15', '15:55', 'B9-G35 / B7-G1', 'Dr. Mahmoud Khalaf'),
+    event('CSC-115', 'Laboratory', 1, '09:00', '10:40', 'B17-G22'),
+    event('MTH-111', 'Tutorial', 1, '10:45', '12:25', 'B10-F1-7'),
+    event('LRA-208', 'Lecture', 1, '12:30', '14:10', 'Blue Hall', 'Dr. Ahmed Hamed'),
+    event('CSC-115', 'Lecture', 1, '15:05', '15:55', 'B10-Theater', 'Dr. Mostafa Elsayed'),
+    event('LRA-401', 'Lecture', 2, '10:45', '12:25'),
+    event('GEO-111', 'Lecture', 3, '09:50', '10:40', 'B10-F1-6', 'Prof. Alaa Masoud'),
+    event('PHY-113B', 'Lecture', 3, '10:45', '12:25', 'B10-Theater', 'Prof. Mohsen Ghali'),
+    event('CHM-113', 'Lecture', 3, '12:30', '14:10', 'B17-G09', 'Prof. Mohamed ElKholey'),
+    event('LAB-COE', 'Laboratory', 4, '09:00', '12:25', 'CoE'),
+    event('ENG-PRV', 'Class', 4, '12:30', '14:10'),
+    event('GEO-111', 'Laboratory', 4, '14:15', '15:55', 'CoE-F3-13', 'Prof. Alaa Masoud'),
+  ],
+  '5': [
+    event('ENG-PRV', 'Class', 0, '09:00', '10:40'),
+    event('BIO-112', 'Lecture', 0, '12:30', '14:10', 'B10-1-6', 'Prof. Wael ElSayed'),
+    event('MTH-111', 'Lecture', 0, '14:15', '15:55', 'B9-G35 / B7-G1', 'Dr. Mahmoud Khalaf'),
+    event('MTH-111', 'Tutorial', 1, '09:00', '10:40', 'B10-F1-6'),
+    event('CSC-115', 'Laboratory', 1, '10:45', '12:25', 'B17-G22'),
+    event('LRA-208', 'Lecture', 1, '12:30', '14:10', 'Blue Hall', 'Dr. Ahmed Hamed'),
+    event('CSC-115', 'Lecture', 1, '15:05', '15:55', 'B10-Theater', 'Dr. Mostafa Elsayed'),
+    event('LRA-401', 'Lecture', 2, '10:45', '12:25'),
+    event('GEO-111', 'Lecture', 3, '09:50', '10:40', 'B10-F1-6', 'Prof. Alaa Masoud'),
+    event('PHY-113B', 'Lecture', 3, '10:45', '12:25', 'B10-Theater', 'Prof. Mohsen Ghali'),
+    event('CHM-113', 'Lecture', 3, '12:30', '14:10', 'B17-G09', 'Prof. Mohamed ElKholey'),
+    event('LAB-COE', 'Laboratory', 4, '09:00', '12:25', 'CoE'),
+    event('ENG-PRV', 'Class', 4, '12:30', '14:10'),
+    event('GEO-111', 'Laboratory', 4, '14:15', '15:55', 'CoE-F3-13', 'Prof. Alaa Masoud'),
+  ],
+}
+
+export function withBasSchedule(data: Data): Data {
+  return { ...data, schedules: BAS_SCHEDULES }
+}

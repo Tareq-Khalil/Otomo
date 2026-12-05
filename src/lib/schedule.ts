@@ -2,6 +2,9 @@ import type { Data, Ev, Own, State } from './types'
 import { iso, mins, addDays } from './time'
 import type { EventRec } from './events'
 import { getExamForDate, getRoomForCode, isMidtermWeek, type ExamData } from './exams'
+import { forStudentSection } from './studentSchedule'
+
+export { forStudentSection } from './studentSchedule'
 
 export type Row = Ev & {
   own?: Own
@@ -40,7 +43,7 @@ export function eventsOn(
   // 1. Regular classes: only active if NOT during midterm week
   const regularClasses: Row[] = isMidterm
     ? []
-    : forSection(data, s.section).filter(e => e.day === d.getDay())
+    : forStudentSection(s, data).filter(e => e.day === d.getDay())
 
   // 2. Midterm exam for this date, if any
   const exam = getExamForDate(examData ?? null, dIso)

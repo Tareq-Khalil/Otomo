@@ -10,9 +10,11 @@ import {
 } from '../src/lib/japanese/dailyPhrase.ts'
 import { threeWay, type Fields } from '../src/lib/merge.ts'
 import { addDays, clock, dur, iso, mins, secsOf, weekStart } from '../src/lib/time.ts'
-import { getGroups, getSections, isSupported } from '../src/lib/faculties.ts'
-import { isData } from '../src/lib/types.ts'
+import { getGroupForSection, getGroups, getSections, isSupported } from '../src/lib/faculties.ts'
+import { isData, type Data, type State } from '../src/lib/types.ts'
 import { getUpcomingExams, type Exam, type ExamData } from '../src/lib/exams.ts'
+import { withBasSchedule } from '../src/lib/basSchedule.ts'
+import { forStudentSection } from '../src/lib/studentSchedule.ts'
 
 test('Japanese Daily Phrase catalog integrity', () => {
   assert.ok(JAPANESE_PHRASES.length >= 24)
@@ -99,8 +101,10 @@ test('Time and faculty helpers', () => {
   assert.deepEqual(getSections('foe', 2), [4, 5, 6])
   assert.deepEqual(getGroups('bas'), [1, 2, 3])
   assert.deepEqual(getSections('bas', 1), [1, 2])
-  assert.deepEqual(getSections('bas', 2), [3, 4])
-  assert.deepEqual(getSections('bas', 3), [5])
+  assert.deepEqual(getSections('bas', 2), [3])
+  assert.deepEqual(getSections('bas', 3), [4, 5])
+  assert.equal(getGroupForSection('bas', 4), 3)
+  assert.equal(getGroupForSection('bas', 5), 3)
   assert.deepEqual(getGroups('csit'), [1, 2])
   assert.deepEqual(getSections('csit', 1), [1, 2, 3])
   assert.deepEqual(getSections('csit', 2), [4, 5])
@@ -140,10 +144,63 @@ test('BAS Level 1 timetable data covers all five sections', async () => {
 
   assert.ok(isData(timetable))
   assert.deepEqual(Object.keys(timetable.schedules).sort(), ['1', '2', '3', '4', '5'])
-  for (const events of Object.values(timetable.schedules)) {
+  const resolvedTimetable = withBasSchedule(timetable)
+  const schedules = resolvedTimetable.schedules
+  for (const events of Object.values(schedules)) {
     assert.ok(events.length > 0)
     assert.ok(events.every(event => event.start < event.end))
+    for (let i = 0; i < events.length; i++) {
+      for (let j = i + 1; j < events.length; j++) {
+        if (events[i].day === events[j].day) {
+          assert.ok(
+            events[i].end <= events[j].start || events[j].end <= events[i].start,
+            `BAS section has overlapping events: ${events[i].course} / ${events[j].course}`
+          )
+        }
+      }
+    }
   }
+  assert.equal(schedules['2'].filter(event => event.course === 'BIO-116' && event.title === 'Laboratory').length, 2)
+
+  const weekdaysOutsideMonday = (section: string) =>
+    schedules[section]
+      .filter(event => event.day !== 1)
+      .map(event => JSON.stringify(event))
+      .sort()
+  assert.deepEqual(weekdaysOutsideMonday('4'), weekdaysOutsideMonday('5'))
+
+  const section4Monday = schedules['4'].filter(event => event.day === 1)
+  const section5Monday = schedules['5'].filter(event => event.day === 1)
+  assert.ok(section4Monday.some(event => event.course === 'CSC-115' && event.title === 'Laboratory' && event.start === '09:00'))
+  assert.ok(section4Monday.some(event => event.course === 'MTH-111' && event.title === 'Tutorial' && event.start === '10:45'))
+  assert.ok(section5Monday.some(event => event.course === 'MTH-111' && event.title === 'Tutorial' && event.start === '09:00'))
+  assert.ok(section5Monday.some(event => event.course === 'CSC-115' && event.title === 'Laboratory' && event.start === '10:45'))
+})
+
+test('Non-provisional BAS Level 1 students do not see provisional English', () => {
+  const data: Data = {
+    courses: {
+      'ENG-PRV': { name: 'English for Provisional Students', color: '#f472b6' },
+      'CSC-115': { name: 'Computer Science', color: '#2dd4bf' },
+    },
+    schedules: {
+      '1': [
+        { course: 'ENG-PRV', title: 'Class', day: 0, start: '09:00', end: '10:00', room: '', staff: '' },
+        { course: 'CSC-115', title: 'Lecture', day: 0, start: '10:00', end: '11:00', room: '', staff: '' },
+      ],
+    },
+  }
+  const student: State = {
+    name: '', username: '', group: 1, section: 1, faculty: 'bas', level: 1,
+    isProvisionalStudent: true, code: '', theme: 'dark', lang: 'en', tasks: [], mine: [],
+  }
+
+  assert.deepEqual(forStudentSection({ ...student, isProvisionalStudent: false }, data).map(event => event.course), ['CSC-115'])
+  assert.deepEqual(forStudentSection(student, data).map(event => event.course), ['ENG-PRV', 'CSC-115'])
+  assert.deepEqual(
+    forStudentSection({ ...student, faculty: 'foe', isProvisionalStudent: false }, data).map(event => event.course),
+    ['ENG-PRV', 'CSC-115']
+  )
 })
 
 test('CSIT Level 1 timetable data covers all five sections and core courses', async () => {

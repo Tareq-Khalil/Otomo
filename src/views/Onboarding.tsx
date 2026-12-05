@@ -31,6 +31,7 @@ export function Onboarding() {
   const [code, setCode] = useState<string>('')
   const [group, setGroup] = useState<number>(1)
   const [section, setSection] = useState<number>(1)
+  const [isProvisionalStudent, setIsProvisionalStudent] = useState(true)
 
   // Optional Account state
   const [createAcc, setCreateAcc] = useState<boolean>(false)
@@ -59,7 +60,8 @@ export function Onboarding() {
       username: cleanUsername || `user_${code.slice(-4) || 'ejust'}`,
       code: code.trim(),
       group,
-      section
+      section,
+      isProvisionalStudent
     })
   }
 
@@ -600,6 +602,23 @@ export function Onboarding() {
                       ))}
                     </div>
                   </div>
+
+                  {faculty === 'bas' && level === 1 && (
+                    <label className="flex items-start gap-3 rounded-xl border border-line bg-surface p-3.5">
+                      <input
+                        type="checkbox"
+                        checked={isProvisionalStudent}
+                        onChange={e => setIsProvisionalStudent(e.target.checked)}
+                        className="mt-0.5 h-4 w-4 shrink-0 rounded accent-accent"
+                      />
+                      <span>
+                        <span className="block text-sm font-medium text-ink">I attend provisional English</span>
+                        <span className="mt-1 block text-xs leading-relaxed text-mute">
+                          Turn this off if you are not a provisional student. ENG-PRV classes will be hidden from your schedule and Otomo's course list. This choice is saved on this device.
+                        </span>
+                      </span>
+                    </label>
+                  )}
                 </div>
 
                 <div className="pt-2">

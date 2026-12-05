@@ -12,7 +12,7 @@ export function usePersisted<T>(key: string, init: T): [T, Dispatch<SetStateActi
 
 export const blank: State = {
   name: '', username: '', group: 0, section: 0,
-  faculty: '', level: 0, code: '',
+  faculty: '', level: 0, isProvisionalStudent: true, code: '',
   theme: 'dark', lang: 'en', tasks: [], mine: []
 }
 

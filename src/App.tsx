@@ -3,6 +3,8 @@ import { AnimatePresence, LayoutGroup, motion } from 'motion/react'
 import { CalendarDays, CheckSquare, Home as HomeIcon, Settings as Cog, Timer, Users, Sparkles } from 'lucide-react'
 import { AppCtx, blank, usePersisted } from '@/lib/store'
 import { isData, type Data, type State } from '@/lib/types'
+import { getGroupForSection } from '@/lib/faculties'
+import { withBasSchedule } from '@/lib/basSchedule'
 import { Home } from '@/views/Home'
 import { Schedule } from '@/views/Schedule'
 import { Others } from '@/views/Others'
@@ -48,7 +50,9 @@ function useData(faculty: string, level: number) {
           (timetableFaculty === 'foe' ? localStorage.getItem('uh:data') : null) ??
           'null'
       )
-      return isData(cached) ? cached : null
+      return isData(cached)
+        ? timetableFaculty === 'bas' ? withBasSchedule(cached) : cached
+        : null
     } catch {
       return null
     }
@@ -57,7 +61,7 @@ function useData(faculty: string, level: number) {
   const load = useCallback(async () => {
     try {
       const cached = JSON.parse(localStorage.getItem(key) ?? 'null')
-      if (isData(cached)) setD(cached)
+      if (isData(cached)) setD(timetableFaculty === 'bas' ? withBasSchedule(cached) : cached)
       else setD(null)
     } catch {
       setD(null)
@@ -74,10 +78,11 @@ function useData(faculty: string, level: number) {
       if (!isData(json)) {
         throw new Error('The timetable response has an invalid structure')
       }
-      setD(json)
+      const timetable = timetableFaculty === 'bas' ? withBasSchedule(json) : json
+      setD(timetable)
       setFailed(false)
       try {
-        localStorage.setItem(key, JSON.stringify(json))
+        localStorage.setItem(key, JSON.stringify(timetable))
       } catch {
       }
     } catch (error) {
@@ -112,6 +117,16 @@ export default function App() {
     })
   }, [])
   const sync = useSync()
+
+  const basGroupForSection = getGroupForSection('bas', s.section)
+  useEffect(() => {
+    if (s.faculty !== 'bas' || basGroupForSection === undefined || s.group === basGroupForSection) return
+    setS(previous =>
+      previous.faculty === 'bas' && previous.section === s.section
+        ? { ...previous, group: basGroupForSection }
+        : previous
+    )
+  }, [s.faculty, s.group, s.section, basGroupForSection, setS])
 
   // When cloud profile loads for registered users, sync any missing local profile fields
   useEffect(() => {
