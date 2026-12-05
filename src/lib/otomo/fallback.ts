@@ -85,7 +85,7 @@ export async function generateFallbackResponse({
     || userMessage.match(/^(?:please\s+)?remind\s+me\s+to\s+(.+)$/i)
   if (createMatch && createMatch[1]?.trim()) {
     const rawTitle = createMatch[1].trim()
-    const toolRes = await executeTool('create_task', { title: rawTitle }, ctx)
+    const toolRes = await executeTool('create_task', { title: rawTitle }, ctx, { confirmed: true })
     if (toolRes.success && toolRes.data) {
       const created = toolRes.data as { title: string }
       await emit(`Done — I added **${created.title}** to your Tasks list, ${name}. One less thing floating around in your head.`)
@@ -342,8 +342,8 @@ export async function generateFallbackResponse({
   // 8. Arabic Greeting or Query
   if (/[\u0600-\u06FF]/.test(query)) {
     await emit(
-      `أهلاً يا ${name}! أنا أوتومو-تشان. في الوضع السريع بدون إنترنت يمكنني مساعدتك في جدولك الدراسي، المهام (أو إضافة مهمة جديدة)، مواعيد الامتحانات، مؤقت التركيز، وبعض الشروحات السريعة.\n\n` +
-      `جرّب مثلاً: *"What classes do I have today?"* أو *"Show my tasks"* أو حمّل النموذج المحلي من **Model Settings** للدردشة الحرة بالكامل.`
+      `أهلاً يا ${name}! أنا أوتومو-تشان. يمكنني مساعدتك في جدولك الدراسي، المهام (أو إضافة مهمة جديدة)، مواعيد الامتحانات، مؤقت التركيز، وبعض الشروحات السريعة.\n\n` +
+      `جرّب مثلاً: *"What classes do I have today?"* أو *"Show my tasks"*.`
     )
     return fullResponse
   }
@@ -359,16 +359,16 @@ export async function generateFallbackResponse({
     return fullResponse
   }
 
-  // 10. Honest boundary for open-ended questions without a loaded WebGPU model
+  // 10. Honest boundary for open-ended questions while online AI is unavailable
   await emit(
-    `I'm currently in **Quick Offline Mode**, ${name}. I can check your live schedule, Building 18 exams, tasks (and add new ones), focus timer, and core CS/math topics — ` +
-    `but open-ended questions need a downloaded local model.\n\n` +
+    `My online AI isn't available right now, ${name}, so I'm using my built-in offline help. I can check your live schedule, exams, tasks (and add new ones), focus timer, and a few core CS/math topics. ` +
+    `For open-ended questions, try again when you're online.\n\n` +
     `Try:\n` +
     `• *"What classes do I have today?"*\n` +
     `• *"What are my midterm exams?"*\n` +
     `• *"Add task Finish lab report"*\n` +
     `• *"Explain Big-O complexity"*\n\n` +
-    `Or open **Model Settings** in the top bar to load the local CPU model (works without WebGPU), connect an API, or load a compatible WebGPU model for full free-form chat.`
+    `When the connection returns, I'll automatically switch back to online chat.`
   )
   return fullResponse
 }

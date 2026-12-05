@@ -1,21 +1,19 @@
 {
   "name": "Otomo",
   "private": true,
-  "version": "4.1.0",
+  "version": "5.1.1",
   "type": "module",
   "scripts": {
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
     "typecheck": "tsc --noEmit",
-    "test": "node --test tests/core.test.ts"
+    "test": "node --test tests/core.test.ts tests/otomo-ai.test.ts"
   },
   "dependencies": {
     "@fontsource-variable/fraunces": "^5.2.0",
     "@fontsource-variable/hanken-grotesk": "^5.2.0",
     "@fontsource/jetbrains-mono": "^5.2.0",
-    "@huggingface/transformers": "4.3.2",
-    "@mlc-ai/web-llm": "^0.2.89",
     "@radix-ui/react-dialog": "^1.1.6",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",

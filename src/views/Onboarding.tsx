@@ -360,6 +360,9 @@ export function Onboarding() {
                             return
                           }
                           setFaculty(f.id)
+                          setLevel(1)
+                          setGroup(1)
+                          setSection(getSections(f.id, 1)[0] ?? 1)
                           setFacultyNotice('')
                         }}
                         className={cn(

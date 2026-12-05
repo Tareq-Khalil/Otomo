@@ -1,0 +1,12 @@
+[project]
+name = "otomo-neural-lab"
+version = "0.1.0"
+description = "Experimental PyTorch Transformer, tokenizer, training, and export lab for Otomo-chan"
+requires-python = ">=3.11"
+dependencies = [
+  "torch>=2.4.0",
+  "safetensors>=0.4.5",
+]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

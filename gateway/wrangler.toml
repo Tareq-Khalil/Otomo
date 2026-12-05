@@ -1,0 +1,12 @@
+name = "otomo-ai-gateway"
+main = "src/index.ts"
+compatibility_date = "2026-12-01"
+
+[ai]
+binding = "AI"
+
+[vars]
+ALLOWED_ORIGIN = "https://ejust-otomo.vercel.app"
+# Set OTOMO_BACKEND_ORIGIN via `wrangler secret put OTOMO_BACKEND_ORIGIN` or [vars]
+# e.g. https://your-otomo-backend.example.com
+OTOMO_BACKEND_ORIGIN = ""

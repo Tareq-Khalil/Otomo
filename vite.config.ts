@@ -32,13 +32,13 @@ runtimeCaching: [
   {
     urlPattern: ({ url }) =>
       url.origin === self.location.origin &&
-      url.pathname.endsWith('/data.json'),
+      /\/data(?:-(?:bas|csit)-l1)?\.json$/.test(url.pathname),
     handler: 'NetworkFirst',
     options: {
-      cacheName: 'uni-data-v2',
+      cacheName: 'uni-data-v4',
       networkTimeoutSeconds: 10,
       expiration: {
-        maxEntries: 1,
+        maxEntries: 3,
         maxAgeSeconds: 7 * 24 * 60 * 60,
         purgeOnQuotaError: true
       },
@@ -66,38 +66,6 @@ runtimeCaching: [
       }
     }
   },
-  {
-    urlPattern: ({ url }) =>
-      url.origin === self.location.origin &&
-      url.pathname.endsWith('.wasm'),
-    handler: 'CacheFirst',
-    options: {
-      cacheName: 'onnx-wasm-v1',
-      expiration: {
-        maxEntries: 10,
-        maxAgeSeconds: 30 * 24 * 60 * 60
-      },
-      cacheableResponse: {
-        statuses: [200]
-      }
-    }
-  },
-  {
-    urlPattern: ({ url }) =>
-      url.origin === self.location.origin &&
-      url.pathname.endsWith('.mjs'),
-    handler: 'CacheFirst',
-    options: {
-      cacheName: 'onnx-wasm-module-v1',
-      expiration: {
-        maxEntries: 10,
-        maxAgeSeconds: 30 * 24 * 60 * 60
-      },
-      cacheableResponse: {
-        statuses: [200]
-      }
-    }
-  }
 ]
 
       }
@@ -108,12 +76,6 @@ runtimeCaching: [
     rollupOptions: {
       output: {
         manualChunks(id) {
-          if (id.includes('@mlc-ai/web-llm')) {
-            return 'web-llm'
-          }
-          if (id.includes('@huggingface/transformers') || id.includes('onnxruntime')) {
-            return 'local-cpu-model'
-          }
           if (id.includes('kokoro-js')) {
             return 'kokoro-tts'
           }

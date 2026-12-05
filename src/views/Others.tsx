@@ -5,7 +5,7 @@ import { Ticket } from '@/components/Ticket'
 import { forSection } from '@/lib/schedule'
 import { useApp } from '@/lib/store'
 import { DOW, mins } from '@/lib/time'
-import { getGroups, getSections } from '@/lib/faculties'
+import { getFaculty, getGroups, getSections } from '@/lib/faculties'
 import { cn } from '@/lib/utils'
 
 const order = [6, 0, 1, 2, 3, 4, 5]
@@ -27,13 +27,13 @@ export function Others() {
 
   return (
     <>
-      <Head kicker="FoE Level 1 Directory" title="Their week." jp="みんなの週" />
+      <Head kicker={`${getFaculty(faculty)?.shortName ?? faculty} Level ${s.level || 1} Directory`} title="Their week." jp="みんなの週" />
 
       {/* Standard Schedule Notice */}
       <div className="mb-4 flex items-start gap-2.5 rounded-xl border border-line bg-surface/70 p-3 text-xs text-mute leading-relaxed">
         <Info size={16} className="shrink-0 text-accent mt-0.5" />
         <p>
-          This displays the <b>standard lecture &amp; lab timetable</b> for Faculty of Engineering Level 1.
+          This displays the <b>standard lecture &amp; lab timetable</b> for your faculty and level.
           Schedules can change depending on the academic calendar, such as during midterm or final examination weeks.
         </p>
       </div>

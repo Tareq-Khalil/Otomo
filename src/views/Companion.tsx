@@ -11,16 +11,20 @@ import {
   Check,
   Search,
   MessageSquare,
-  Download,
   AlertCircle,
   RotateCcw,
   X,
   Copy,
-  Brain
+  Brain,
+  Sparkles,
+  Wifi,
+  WifiOff
 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { OtomoCharacter } from '@/components/OtomoCharacter'
 import { ChatMarkdown } from '@/components/ChatMarkdown'
+import { PersonalityModal } from '@/components/PersonalityModal'
+import { MemoryManagerModal } from '@/components/MemoryManagerModal'
 import { useApp } from '@/lib/store'
 import { useSync } from '@/lib/sync'
 import {
@@ -35,31 +39,28 @@ import {
 import { initConfig, getConfig } from '@/lib/otomo/config'
 import {
   generate,
-  loadModel,
-  loadCpuModel,
-  onStatusChange,
-  getModelStatus,
-  getLoadedModel,
-  isCpuModelLoaded,
-  isCpuModelCached,
   cancelInference,
-  MODEL_CATALOG,
-  CPU_MODEL_NAME,
-  API_PRESETS,
+  checkOtomoGatewayHealth,
   loadProviderSettings,
   saveProviderSettings,
-  testApiConnection,
-  checkWebGPUSupport,
-  checkDeviceCapability,
   type ActiveBackend,
-  type ApiProviderConfig,
-  type ModelProgress
 } from '@/lib/otomo/inference'
-import { buildSystemPrompt, detectMoodFromResponse } from '@/lib/otomo/personality'
+import {
+  buildSystemPrompt,
+  detectMoodFromResponse,
+  getActivePersonality,
+  switchPersonalityMode
+} from '@/lib/otomo/personality'
 import { buildLiveAppContext } from '@/lib/otomo/tools'
-import { listActiveMemories, extractMemoryCandidates, createMemory } from '@/lib/otomo/memory'
+import {
+  listActiveMemories,
+  listPendingMemories,
+  extractMemoryCandidates,
+  proposeMemory
+} from '@/lib/otomo/memory'
 import { startListening, stopListening } from '@/lib/otomo/voice/recognition'
-import type { ChatMessage, Conversation, CharacterExpression, StudentMemory } from '@/lib/types'
+import type { GatewayHealth } from '@/lib/otomo/client'
+import type { ChatMessage, Conversation, CharacterExpression, PersonalityMode, PersonalityProfile } from '@/lib/types'
 
 function createOpeningGreeting(createdAt: number, studentName?: string): string {
   const hour = new Date(createdAt).getHours()
@@ -95,48 +96,31 @@ export function Companion() {
   const [isRecording, setIsRecording] = useState(false)
   const [streamingText, setStreamingText] = useState('')
 
-  // Model & Inference Engine State
-  const [providerSettings, setProviderSettings] = useState(loadProviderSettings)
-  const [apiTestStatus, setApiTestStatus] = useState<{ ok: boolean; message: string } | null>(null)
-  const [testingApi, setTestingApi] = useState(false)
-  const [modelProgress, setModelProgress] = useState<ModelProgress>(getModelStatus())
-  const [cpuModelCached, setCpuModelCached] = useState<boolean | null>(null)
-  const [selectedModel, setSelectedModel] = useState('Qwen2.5-0.5B-Instruct-q4f16_1-MLC')
+  // Online health is informational; chat automatically falls back when unavailable.
+  const [gatewayStatus, setGatewayStatus] = useState<{
+    ok: boolean
+    authenticated: boolean
+    message: string
+    health?: GatewayHealth
+  } | null>(null)
+  const [activeProfile, setActiveProfile] = useState<PersonalityProfile>(() => getActivePersonality(owner))
+  const [personalityOpen, setPersonalityOpen] = useState(false)
+  const [memoryOpen, setMemoryOpen] = useState(false)
+  const [pendingMemoriesCount, setPendingMemoriesCount] = useState(0)
   const [showModelBar, setShowModelBar] = useState(false)
-  const [deviceCapability, setDeviceCapability] = useState<Awaited<ReturnType<typeof checkDeviceCapability>> | null>(null)
-  const gpuSupported = checkWebGPUSupport().supported
-  const modelLoadBusy = ['checking', 'downloading', 'loading'].includes(modelProgress.status)
-  const webGpuModelReady = modelProgress.status === 'ready' && getLoadedModel() === selectedModel
-  const cpuModelReady = isCpuModelLoaded()
-  const cpuModelError = ['error', 'unsupported'].includes(modelProgress.status) && (
-    modelProgress.text.startsWith(`Could not load ${CPU_MODEL_NAME}`) ||
-    modelProgress.text.startsWith('The local CPU model') ||
-    modelProgress.text.startsWith('Local CPU response failed')
-  )
-  const selectedModelInfo = MODEL_CATALOG.find(model => model.id === selectedModel)
-  const selectedModelIncompatible = Boolean(
-    selectedModelInfo &&
-    deviceCapability?.maxComputeWorkgroupStorageSize !== undefined &&
-    deviceCapability.maxComputeWorkgroupStorageSize < selectedModelInfo.minWorkgroupStorageSize
-  )
+  const [providerSettings, setProviderSettings] = useState(loadProviderSettings)
 
-  const updateProvider = (next: { backend?: ActiveBackend; api?: Partial<ApiProviderConfig> }) => {
-    setProviderSettings(prev => {
-      const merged = {
-        backend: next.backend ?? prev.backend,
-        api: next.api ? { ...prev.api, ...next.api } : prev.api
-      }
-      saveProviderSettings(merged)
-      return merged
+  const updateBackend = (backend: ActiveBackend) => {
+    setProviderSettings(previous => {
+      const next = { ...previous, backend }
+      saveProviderSettings(next)
+      return next
     })
   }
 
-  const handleTestApi = async () => {
-    setTestingApi(true)
-    setApiTestStatus(null)
-    const result = await testApiConnection(providerSettings.api)
-    setApiTestStatus(result)
-    setTestingApi(false)
+  const refreshPendingMemories = async () => {
+    const pending = await listPendingMemories(owner).catch(() => [])
+    setPendingMemoriesCount(pending.length)
   }
 
   const messagesEndRef = useRef<HTMLDivElement>(null)
@@ -146,34 +130,15 @@ export function Companion() {
   useEffect(() => {
     setActiveConvId(null)
     setMessages([])
+    setActiveProfile(getActivePersonality(owner))
+    void refreshPendingMemories()
     void loadConversationsList(true)
-    void checkDeviceCapability().then(setDeviceCapability).catch(error => {
-      setModelProgress(progress => ({
-        ...progress,
-        status: 'error',
-        text: `Could not inspect GPU compatibility: ${error instanceof Error ? error.message : 'Unknown error'}`
-      }))
-    })
-    const unsubscribe = onStatusChange(p => setModelProgress({ ...p }))
+    void checkOtomoGatewayHealth().then(setGatewayStatus)
     return () => {
-      unsubscribe()
       stopListening()
       cancelInference()
     }
   }, [owner])
-
-  useEffect(() => {
-    let active = true
-    void isCpuModelCached().then(cached => {
-      if (active) setCpuModelCached(cached)
-    }).catch(error => {
-      if (active) {
-        setCpuModelCached(false)
-        setUiNotice(`Could not check the saved CPU model: ${error instanceof Error ? error.message : 'Unknown error'}`)
-      }
-    })
-    return () => { active = false }
-  }, [modelProgress.status])
 
   // 2. Load Messages when Active Conversation Changes
   useEffect(() => {
@@ -266,11 +231,12 @@ export function Companion() {
     try {
       // Gather context
       const cfg = await initConfig()
+      const currentProfile = getActivePersonality(owner)
       const [memories, liveCtx] = await Promise.all([
         listActiveMemories(owner),
         buildLiveAppContext({ state: s, data, owner }, cfg.tools.enabledTools).catch(() => '')
       ])
-      const systemPrompt = buildSystemPrompt(s, memories, undefined, liveCtx)
+      const systemPrompt = buildSystemPrompt(s, memories, { profile: currentProfile }, liveCtx)
 
       const historyForInference = [...messages, userMsg].map(m => ({
         role: m.role as 'user' | 'assistant' | 'system',
@@ -281,8 +247,11 @@ export function Companion() {
       const result = await generate({
         systemPrompt,
         messages: historyForInference,
-        backendOverride: providerSettings.backend,
-        apiConfig: providerSettings.api,
+        conversationId: activeConvId,
+        personality: currentProfile,
+        memories: memories.map(m => `[${m.category}] ${m.content}`),
+        liveAppContext: liveCtx,
+        enabledSkills: cfg.tools.enabledTools,
         onChunk: (_chunk, full) => {
           accumulated = full
           setStreamingText(full)
@@ -311,10 +280,22 @@ export function Companion() {
       )
       setMessages(prev => [...prev, assistantMsg])
 
-      // Memory Extraction Candidate Check
-      const candidates = extractMemoryCandidates(messageContent, finalResponse)
+      // Propose memory candidates for explicit user approval (never auto-saved permanently)
+      const candidates =
+        result.memoryCandidates && result.memoryCandidates.length > 0
+          ? result.memoryCandidates
+          : extractMemoryCandidates(messageContent, finalResponse)
       for (const cand of candidates) {
-        await createMemory(owner, cand.category, cand.content, cand.importance)
+        await proposeMemory(
+          owner,
+          cand.category as Parameters<typeof proposeMemory>[1],
+          cand.content,
+          cand.importance,
+          activeConvId
+        )
+      }
+      if (candidates.length > 0) {
+        await refreshPendingMemories()
       }
     } catch (err) {
       const errMsg = `I ran into an issue thinking through that: ${err instanceof Error ? err.message : 'Unknown error'}`
@@ -375,21 +356,6 @@ export function Companion() {
     setCurrentMood('idle')
   }
 
-  // 6. Load Local WebLLM Model
-  const handleDownloadModel = async () => {
-    setShowModelBar(true)
-    const ok = await loadModel(selectedModel)
-    if (ok) {
-      updateProvider({ backend: 'webgpu' })
-    }
-  }
-
-  const handleLoadCpuModel = async () => {
-    setShowModelBar(true)
-    const ok = await loadCpuModel()
-    if (ok) updateProvider({ backend: 'cpu' })
-  }
-
   const handleCopyMessage = async (id: string, text: string) => {
     try {
       await navigator.clipboard.writeText(text)
@@ -444,15 +410,13 @@ export function Companion() {
             <p className="label flex min-w-0 items-center gap-1.5 !text-[9px] !tracking-wider">
               <span className="h-1.5 w-1.5 rounded-full bg-accent animate-pulse" />
               <span className="hidden truncate min-[380px]:inline">
-                {providerSettings.backend === 'api'
-                  ? `API · ${providerSettings.api.model || API_PRESETS[providerSettings.api.preset].label}`
-                  : providerSettings.backend === 'cpu' && cpuModelReady
-                    ? 'Local CPU Model Active'
-                    : providerSettings.backend === 'cpu'
-                      ? 'Local CPU Model · Load Needed'
-                      : providerSettings.backend === 'webgpu' && webGpuModelReady
-                        ? 'Neural WebGPU Active'
-                        : 'Quick Offline Mode'}
+                {providerSettings.backend === 'offline'
+                  ? 'Offline help'
+                  : gatewayStatus?.ok
+                    ? `Online · ${gatewayStatus.health?.model?.display_name || 'Otomo AI'}`
+                    : 'Online first · offline fallback'}
+                {' · '}
+                {activeProfile.name}
               </span>
             </p>
           </div>
@@ -460,24 +424,44 @@ export function Companion() {
 
         {/* Action Controls */}
         <div className="flex shrink-0 items-center gap-1 sm:gap-2">
-          {/* Model Status Pill */}
+          <button
+            type="button"
+            onClick={() => setPersonalityOpen(true)}
+            aria-label="Personality profiles"
+            title={`Personality: ${activeProfile.name}`}
+            className="flex h-11 w-11 items-center justify-center gap-1.5 rounded-xl border border-line bg-bg font-mono text-xs text-mute transition-colors hover:border-ink xl:w-auto xl:px-2.5"
+          >
+            <Sparkles size={14} className="text-accent" />
+            <span className="hidden xl:inline">{activeProfile.mode}</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setMemoryOpen(true)}
+            aria-label="Manage memories"
+            title="Manage memories"
+            className="relative flex h-11 w-11 items-center justify-center rounded-xl border border-line bg-bg font-mono text-xs text-mute transition-colors hover:border-ink"
+          >
+            <Brain size={14} className="text-ink" />
+            {pendingMemoriesCount > 0 && (
+              <span className="absolute -right-1 -top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-accent px-1 text-[9px] font-bold text-white">
+                {pendingMemoriesCount}
+              </span>
+            )}
+          </button>
+
+          {/* AI Mode */}
           <button
             type="button"
             onClick={() => setShowModelBar(!showModelBar)}
-            aria-label="Toggle model settings"
+            aria-label="AI connection status and mode"
             className="flex h-11 w-11 items-center justify-center gap-1.5 rounded-xl border border-line bg-bg font-mono text-xs text-mute transition-colors hover:border-ink xl:w-auto xl:px-2.5"
           >
-            <Brain size={14} className="text-accent" />
+            {providerSettings.backend === 'offline'
+              ? <WifiOff size={14} className="text-accent" />
+              : <Wifi size={14} className="text-accent" />}
             <span className="hidden xl:inline">
-              {providerSettings.backend === 'api'
-                ? 'AI: API'
-                : providerSettings.backend === 'cpu' && cpuModelReady
-                  ? 'CPU Ready'
-                  : providerSettings.backend === 'cpu'
-                    ? 'Load CPU Model'
-                    : providerSettings.backend === 'webgpu' && webGpuModelReady
-                      ? 'Neural Ready'
-                      : 'AI Settings'}
+              {providerSettings.backend === 'offline' ? 'Offline help' : 'Online AI'}
             </span>
           </button>
 
@@ -494,7 +478,7 @@ export function Companion() {
         </div>
       </div>
 
-      {/* ─── AI Backend & Model Settings Bar ───────────────────────────── */}
+      {/* ─── AI Status & Offline Preference ────────────────────────────── */}
       <AnimatePresence>
         {showModelBar && (
           <motion.div
@@ -503,254 +487,68 @@ export function Companion() {
             exit={{ height: 0, opacity: 0 }}
             className="border-b border-line bg-bg p-3.5 space-y-3 overflow-hidden"
           >
-            {/* Mode Switcher */}
-            <div className="flex flex-wrap items-center gap-1.5">
-              {(
-                [
-                  { id: 'offline', label: 'Quick Offline (0 MB)' },
-                  { id: 'api', label: 'Cloud / Local API' },
-                  { id: 'cpu', label: 'Local CPU (WASM)' },
-                  { id: 'webgpu', label: 'Browser WebGPU' }
-                ] as const
-              ).map(mode => (
-                <button
-                  key={mode.id}
-                  type="button"
-                  onClick={() => updateProvider({ backend: mode.id })}
-                  className={`rounded-xl border px-3 py-1.5 font-mono text-[11px] transition-colors ${
-                    providerSettings.backend === mode.id
-                      ? 'border-accent bg-accent text-white font-semibold'
-                      : 'border-line bg-surface text-mute hover:text-ink'
-                  }`}
-                >
-                  {mode.label}
-                </button>
-              ))}
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <p className="text-sm font-medium text-ink">
+                  {providerSettings.backend === 'offline'
+                    ? 'Offline help is on'
+                    : gatewayStatus?.ok
+                      ? `Online AI is ready · ${gatewayStatus.health?.model?.display_name || 'Otomo AI'}`
+                      : 'Otomo tries online AI first, then switches to offline help automatically.'}
+                </p>
+                <p className="mt-1 text-xs text-mute">
+                  Offline help is built in and needs no model download. Your online connection is managed by Otomo.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => updateBackend(providerSettings.backend === 'offline' ? 'otomo' : 'offline')}
+                className="rounded-xl border border-line bg-surface px-3 py-2 font-mono text-[11px] text-ink transition-colors hover:border-accent"
+              >
+                {providerSettings.backend === 'offline' ? 'Try online AI' : 'Use offline only'}
+              </button>
             </div>
 
-            {providerSettings.backend === 'offline' && (
-              <p className="text-xs text-mute">
-                Instant built-in mode: reads your real schedule, Building 18 exams, tasks (and creates new ones), focus timer, and core CS/math topics with zero download.
+            {gatewayStatus && !gatewayStatus.ok && providerSettings.backend !== 'offline' && (
+              <p role="status" className="rounded-lg border border-gold/30 bg-gold/10 p-2 text-xs text-ink">
+                Online AI is not available right now. Chat will still work with Otomo’s offline fallback.
               </p>
             )}
 
-            {providerSettings.backend === 'api' && (
-              <div className="space-y-2.5 rounded-2xl border border-line bg-surface p-3 text-xs">
-                <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
-                  <div>
-                    <label className="label block mb-1">Provider</label>
-                    <select
-                      value={providerSettings.api.preset}
-                      onChange={e => {
-                        const preset = e.target.value as ApiProviderConfig['preset']
-                        const info = API_PRESETS[preset]
-                        setApiTestStatus(null)
-                        updateProvider({
-                          api: {
-                            preset,
-                            baseUrl: info.baseUrl,
-                            model: info.defaultModel
-                          }
-                        })
-                      }}
-                      className="h-9 w-full rounded-lg border border-line bg-bg px-2 font-mono text-xs"
-                    >
-                      {Object.entries(API_PRESETS).map(([id, info]) => (
-                        <option key={id} value={id}>{info.label}</option>
-                      ))}
-                    </select>
-                  </div>
-
-                  <div>
-                    <label className="label block mb-1">Model</label>
-                    <input
-                      type="text"
-                      value={providerSettings.api.model}
-                      onChange={e => updateProvider({ api: { model: e.target.value } })}
-                      placeholder="e.g. gemini-2.5-flash"
-                      className="h-9 w-full rounded-lg border border-line bg-bg px-2.5 font-mono text-xs focus:border-accent focus:outline-none"
-                    />
-                  </div>
-
-                  <div>
-                    <label className="label block mb-1">
-                      API Key {API_PRESETS[providerSettings.api.preset].needsKey ? '' : '(Optional)'}
-                    </label>
-                    <input
-                      type="password"
-                      value={providerSettings.api.apiKey}
-                      onChange={e => updateProvider({ api: { apiKey: e.target.value } })}
-                      placeholder={API_PRESETS[providerSettings.api.preset].needsKey ? 'Paste key (stored locally)' : 'Not required'}
-                      className="h-9 w-full rounded-lg border border-line bg-bg px-2.5 font-mono text-xs focus:border-accent focus:outline-none"
-                    />
-                  </div>
-                </div>
-
-                {providerSettings.api.preset === 'custom' || providerSettings.api.preset === 'ollama' ? (
-                  <div>
-                    <label className="label block mb-1">Base URL</label>
-                    <input
-                      type="url"
-                      value={providerSettings.api.baseUrl}
-                      onChange={e => updateProvider({ api: { baseUrl: e.target.value } })}
-                      placeholder="http://localhost:11434/v1"
-                      className="h-9 w-full rounded-lg border border-line bg-bg px-2.5 font-mono text-xs focus:border-accent focus:outline-none"
-                    />
-                  </div>
-                ) : null}
-
-                <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
-                  <span className="text-[11px] text-mute">
-                    {API_PRESETS[providerSettings.api.preset].hint}. Stored only on this device.
-                  </span>
-                  <Button
+            <div className="flex flex-wrap items-center gap-1">
+                {(['casual', 'study', 'professional'] as PersonalityMode[]).map(m => (
+                  <button
+                    key={m}
                     type="button"
-                    size="sm"
-                    variant="line"
-                    disabled={testingApi}
-                    onClick={handleTestApi}
+                    onClick={() => setActiveProfile(switchPersonalityMode(owner, m))}
+                    className={`rounded-lg border px-2 py-1 font-mono text-[10px] uppercase transition-colors ${
+                      activeProfile.mode === m
+                        ? 'border-ink bg-ink text-surface'
+                        : 'border-line bg-surface text-mute hover:text-ink'
+                    }`}
                   >
-                    {testingApi ? 'Testing…' : 'Test Connection'}
-                  </Button>
-                </div>
-
-                {apiTestStatus && (
-                  <p role="status" className={`rounded-lg border p-2 text-xs ${apiTestStatus.ok ? 'border-emerald-500/30 bg-emerald-500/10 text-emerald-500' : 'border-accent/30 bg-accent/10 text-ink'}`}>
-                    {apiTestStatus.message}
-                  </p>
-                )}
-              </div>
-            )}
-
-            {providerSettings.backend === 'cpu' && (
-              <div className="space-y-2 rounded-2xl border border-line bg-surface p-3 text-xs">
-                <p className="text-mute">
-                  {CPU_MODEL_NAME} runs locally on your CPU through WebAssembly. Its quantized model is about 390 MB and is cached by your browser after downloading.
-                </p>
-                {cpuModelCached && (
-                  <p role="status" className="rounded-lg border border-emerald-500/25 bg-emerald-500/5 px-2.5 py-2 text-[11px] text-emerald-700 dark:text-emerald-300">
-                    Model weights are saved in this browser. You can load them again without downloading.
-                  </p>
-                )}
-                {cpuModelCached === false && (
-                  <p role="status" className="text-[11px] text-mute">
-                    Model weights are not in this browser's cache yet.
-                  </p>
-                )}
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <span className="font-mono font-semibold">{CPU_MODEL_NAME}</span>
-                  <Button
-                    type="button"
-                    size="sm"
-                    variant="accent"
-                    onClick={handleLoadCpuModel}
-                    disabled={cpuModelReady || modelLoadBusy}
-                  >
-                    <Download size={12} />
-                    {cpuModelReady ? 'CPU Model Ready' : modelLoadBusy ? 'Loading…' : cpuModelCached ? 'Load from Cache' : 'Download & Load'}
-                  </Button>
-                </div>
-                {!cpuModelReady && cpuModelError && (
-                  <p role="alert" className="rounded-lg border border-accent/30 bg-accent/5 p-2 text-xs text-ink">
-                    {modelProgress.text}
-                  </p>
-                )}
-                {modelLoadBusy && (
-                  <div className="space-y-1">
-                    <div className="flex justify-between gap-2 text-[11px] font-mono text-mute">
-                      <span className="truncate">{modelProgress.text}</span>
-                      <span>{modelProgress.progress}%</span>
-                    </div>
-                    <div className="h-1.5 w-full overflow-hidden rounded-full bg-line">
-                      <div className="h-full bg-accent transition-all duration-300" style={{ width: `${modelProgress.progress}%` }} />
-                    </div>
-                  </div>
-                )}
-              </div>
-            )}
-
-            {providerSettings.backend === 'webgpu' && (
-              <>
-                <div className="flex flex-col gap-2 text-xs sm:flex-row sm:items-center sm:justify-between">
-                  <div className="flex min-w-0 flex-wrap items-center gap-2">
-                    <span className="font-mono font-semibold">WebGPU Model:</span>
-                    <select
-                      value={selectedModel}
-                      onChange={e => setSelectedModel(e.target.value)}
-                      disabled={modelLoadBusy}
-                      className="min-w-0 max-w-full rounded-lg border border-line bg-surface px-2 py-1 font-mono text-xs"
-                    >
-                      {MODEL_CATALOG.map(m => (
-                        <option key={m.id} value={m.id}>
-                          {m.name} ({m.size})
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-
-                  {!webGpuModelReady && (
-                    <Button
-                      size="sm"
-                      variant="accent"
-                      onClick={handleDownloadModel}
-                      disabled={!gpuSupported || selectedModelIncompatible || modelLoadBusy}
-                    >
-                      <Download size={12} />
-                      {!gpuSupported
-                        ? 'Unavailable'
-                        : modelLoadBusy
-                          ? 'Loading…'
-                          : 'Load Model'}
-                    </Button>
-                  )}
-                </div>
-
-                {selectedModelIncompatible && selectedModelInfo && (
-                  <div role="status" className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-accent/30 bg-accent/5 p-2.5 text-xs text-ink">
-                    <span>
-                      This GPU supports {Math.floor((deviceCapability?.maxComputeWorkgroupStorageSize ?? 0) / 1024)} KB workgroup storage, but every WebGPU model needs at least 32 KB. Keep the model selectable, but it cannot load on this adapter. Use Local CPU (WASM), Cloud / Local API, or Quick Offline instead.
-                    </span>
-                    <div className="flex flex-wrap gap-1.5">
-                      <Button size="sm" variant="accent" onClick={() => updateProvider({ backend: 'cpu' })}>
-                        Use CPU Model
-                      </Button>
-                      <Button size="sm" variant="line" onClick={() => updateProvider({ backend: 'api' })}>
-                        Use API
-                      </Button>
-                      <Button size="sm" variant="line" onClick={() => updateProvider({ backend: 'offline' })}>
-                        Quick Offline
-                      </Button>
-                    </div>
-                  </div>
-                )}
-
-                {!webGpuModelReady && (modelProgress.status === 'error' || modelProgress.status === 'unsupported' || !gpuSupported) && (
-                  <p role="alert" className="rounded-lg border border-accent/30 bg-accent/5 p-2 text-xs text-ink">
-                    {!gpuSupported
-                      ? 'WebGPU is unavailable in this browser. Switch to Cloud / Local API or Quick Offline Mode.'
-                      : modelProgress.text}
-                  </p>
-                )}
-
-                {['checking', 'downloading', 'loading'].includes(modelProgress.status) && (
-                  <div className="space-y-1">
-                    <div className="flex justify-between text-[11px] font-mono text-mute">
-                      <span>{modelProgress.text}</span>
-                      <span>{modelProgress.progress}%</span>
-                    </div>
-                    <div className="h-1.5 w-full rounded-full bg-line overflow-hidden">
-                      <div
-                        className="h-full bg-accent transition-all duration-300"
-                        style={{ width: `${modelProgress.progress}%` }}
-                      />
-                    </div>
-                  </div>
-                )}
-              </>
-            )}
+                    {m}
+                  </button>
+                ))}
+            </div>
           </motion.div>
         )}
       </AnimatePresence>
+
+      {/* ─── Pending Memory Approval Banner ────────────────────────────── */}
+      {pendingMemoriesCount > 0 && (
+        <div className="flex items-center justify-between gap-2 border-b border-accent/20 bg-accent/5 px-4 py-2 text-xs">
+          <span className="flex items-center gap-2 text-ink">
+            <Brain size={14} className="shrink-0 text-accent" />
+            <span>
+              <strong>{pendingMemoriesCount}</strong> suggested memor{pendingMemoriesCount === 1 ? 'y is' : 'ies are'} waiting for your approval.
+            </span>
+          </span>
+          <Button size="sm" variant="line" onClick={() => setMemoryOpen(true)}>
+            Review
+          </Button>
+        </div>
+      )}
 
       {/* ─── Inline Notice Banner ──────────────────────────────────────── */}
       {uiNotice && (
@@ -1077,6 +875,20 @@ export function Companion() {
           )}
         </form>
       </div>
+      <PersonalityModal
+        open={personalityOpen}
+        owner={owner}
+        onClose={() => setPersonalityOpen(false)}
+        onChanged={p => setActiveProfile(p)}
+      />
+      <MemoryManagerModal
+        open={memoryOpen}
+        owner={owner}
+        onClose={() => {
+          setMemoryOpen(false)
+          void refreshPendingMemories()
+        }}
+      />
     </div>
   )
 }

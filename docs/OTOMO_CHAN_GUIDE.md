@@ -26,9 +26,9 @@ flowchart TD
     SpeechInput["Optional Microphone Speech Recognition"]
   end
 
-  subgraph Inference ["Local Inference Layer"]
-    WebLLMWorker["WebLLM Neural Engine (WebGPU)"]
-    OfflineFallback["Offline Knowledge Engine (fallback.ts)"]
+  subgraph Inference ["Online-First Inference"]
+    HostedModel["Otomo Gateway & hosted model"]
+    OfflineFallback["No-download offline helper (fallback.ts)"]
   end
 
   subgraph Storage ["Persistence"]
@@ -78,32 +78,20 @@ Adheres strictly to the visual placement rules:
 
 ---
 
-## 4. Local AI Inference & Offline Architecture
+## 4. Online AI & Offline Fallback
 
-Otomo-chan operates **100% free of paid APIs** using browser-native open-source technologies:
+The chat tries the app owner's hosted Otomo AI gateway first. It does not require students to sign in, configure an API key, or download model weights. If the gateway, internet connection, or hosted free quota is unavailable, the current chat automatically falls back to `src/lib/otomo/fallback.ts`; no CPU/GPU model is installed.
 
-### Neural WebGPU Inference (`@mlc-ai/web-llm`):
-- Supported models:
-  - `Qwen2.5-0.5B-Instruct-q4f16_1-MLC` (~350 MB download — recommended default for 4–8 GB RAM devices).
-  - `SmolLM2-360M-Instruct-q4f16_1-MLC` (~200 MB download — ultra-fast for low-end laptops and phones).
-  - `Qwen2.5-1.5B-Instruct-q4f16_1-MLC` (~1 GB download — advanced reasoning for 8 GB+ workstations).
-- Weights are downloaded once and cached in the browser's Cache API / IndexedDB.
-- Code-split into a separate chunk (`dist/assets/web-llm-*.js`) via Vite so Home page load time is untouched.
-- The first model load requires an internet connection. Once downloaded and cached, the model can generate replies offline. The site's Content Security Policy must allow Hugging Face model files and the WebLLM model library hosted on GitHub.
-- Model compatibility also depends on the GPU adapter's limits, not just device RAM. The models in this catalog need at least 32 KB of `maxComputeWorkgroupStorageSize`; an adapter limited to 16 KB cannot run any of them. They remain selectable so users can inspect the options, but Otomo blocks incompatible loads before WebLLM throws a runtime error.
+The gateway implementation uses Cloudflare Workers AI. Its free daily allocation is limited and may change; this is not unlimited free inference. The owner must deploy the Worker and configure `VITE_OTOMO_API_URL` once. See [the online AI deployment guide](./OTOMO_AI_ECOSYSTEM.md).
 
-### Local CPU Inference (`@huggingface/transformers`):
-- `onnx-community/Qwen3-0.6B-ONNX` runs as a quantized ONNX model through WebAssembly on the CPU, without requiring WebGPU.
-- The first load downloads model files from Hugging Face; Transformers.js caches them in the browser and the service worker caches the local WASM runtime.
-- Use **Local CPU (WASM)** in Model Settings when the GPU's workgroup storage limit is too low or WebGPU is unavailable. CPU speed depends on the device.
-
-### Offline Companion Fallback Engine (`src/lib/otomo/fallback.ts`):
-- Quick Offline Mode provides rule-based answers for:
+### Built-in offline helper
+- Provides focused answers for:
   - Class schedules & timetable lookups, using the selected section
   - Pending tasks and homework from the current task store
   - Pomodoro focus session status
   - A small set of study explanations and revision tips
-- A downloaded local CPU or WebGPU model is required for open-ended generative replies while offline; the rule-based fallback explains its limits for unsupported questions.
+- Open-ended generative replies need a working online connection. Otomo explains that limit and continues to provide the app tools offline.
+- Small selected timetable data is cached for offline use. There are no AI-model downloads.
 
 ---
 
@@ -145,7 +133,7 @@ Located in `src/lib/feedback.ts` and `src/components/FeedbackModal.tsx`:
 Accessible to administrators to configure and evolve Otomo-chan:
 - **Identity**: Change character name, title, description, and primary language.
 - **Personality**: Sliders for Friendliness, Playfulness, Humor, Formality, and Enthusiasm, plus custom directives.
-- **AI Brain**: Select available models, temperature, top-p, and token limits.
+- **AI Brain**: Configure response temperature, top-p, and output length for the hosted model.
 - **Speech input**: Use browser speech recognition to dictate questions; AI replies remain text-only.
 - **Knowledge Base**: Upload university regulations, exam rules, and syllabi.
 - **Memory Rules**: Configure consolidation policies and category filters.
@@ -180,11 +168,11 @@ on conflict (id) do update set role = 'admin';
 ## 9. Verification & Testing Checklist
 
 - [x] **Type Safety**: `npm run typecheck` passes with zero errors.
-- [x] **Production Build**: `npm run build` succeeds; `@mlc-ai/web-llm` is code-split cleanly.
+- [x] **Production Build**: `npm run build` succeeds without bundling browser model runtimes.
 - [x] **Home Placement**: Zero character avatars on the Home dashboard.
 - [x] **Focus Placement**: Only dedicated studying pose rendered in Focus mode.
 - [x] **Chat Presence**: Full interactive expressions (Idle, Thinking, Listening, Speaking, Explaining).
-- [x] **Offline Capability**: Fallback engine answers timetable and tasks without internet.
+- [x] **Offline Capability**: Fallback engine answers supported timetable, task, and focus queries without internet or model downloads.
 - [x] **Microphone Input**: Explicitly activated browser speech recognition can dictate user messages; no text-to-speech response is used.
 - [x] **Student Feedback**: Form, attachment upload, history viewer, and admin reply desk verified.
 
@@ -197,7 +185,7 @@ on conflict (id) do update set role = 'admin';
 2. Run `npm run build` and deploy `dist/` through Vercel.
 3. The service worker checks for an update when the app opens, every 15 minutes while visible, and when the tab becomes visible again.
 4. Existing users see the Otomo update banner. **Update** activates the new service worker and reloads; **Later** postpones the prompt.
-5. After the update reloads, new users may see the What's New sheet because `4.0.0` differs from the saved `uh:seen-version` value.
+5. After the update reloads, users see the What's New sheet when `src/lib/version.ts` differs from their saved `uh:seen-version` value.
 
 ### Submitting the sitemap to Google Search Console
 1. Open [Google Search Console](https://search.google.com/search-console).

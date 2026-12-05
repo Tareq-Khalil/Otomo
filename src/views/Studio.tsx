@@ -38,7 +38,6 @@ import {
   updateFeedbackStatus,
   checkAdminRole
 } from '@/lib/feedback'
-import { MODEL_CATALOG, checkDeviceCapability } from '@/lib/otomo/inference'
 import type {
   OtomoConfiguration,
   FeedbackSubmission,
@@ -72,7 +71,6 @@ export function Studio({ onBack }: StudioProps) {
   const [activeTab, setActiveTab] = useState<StudioTab>('identity')
   const [config, setConfig] = useState<OtomoConfiguration>(() => ({ ...getConfig() }))
   const [savedMessage, setSavedMessage] = useState('')
-  const [deviceInfo, setDeviceInfo] = useState<{ webgpu: boolean; estimatedVRAM: string } | null>(null)
 
   // Admin access state
   const [isAdmin, setIsAdmin] = useState(false)
@@ -111,8 +109,6 @@ export function Studio({ onBack }: StudioProps) {
 
   useEffect(() => {
     let active = true
-    checkDeviceCapability().then(info => { if (active) setDeviceInfo(info) })
-
     setIsAdmin(false)
     if (sync.signedIn) {
       void getStudioToken().then(tok => {
@@ -505,43 +501,11 @@ export function Studio({ onBack }: StudioProps) {
       {/* ─── TAB 3: AI BRAIN ────────────────────────────────────────────── */}
       {activeTab === 'brain' && (
         <div className="rounded-3xl border border-line bg-surface p-6 space-y-6">
-          <div className="flex items-center justify-between">
-            <div>
-              <h3 className="font-display text-lg font-semibold">Inference Engine &amp; Models</h3>
-              <p className="text-xs text-mute">Open-source browser WebGPU models cached locally.</p>
-            </div>
-            {deviceInfo && (
-              <span className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 font-mono text-[10px] ${deviceInfo.webgpu ? 'bg-emerald-500/10 text-emerald-500 border-emerald-500/20' : 'bg-amber-500/10 text-amber-500 border-amber-500/20'}`}>
-                {deviceInfo.webgpu ? 'WebGPU Active' : 'WebGPU Unavailable'}
-              </span>
-            )}
-          </div>
-
-          {/* Model Catalog Selection */}
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-            {MODEL_CATALOG.map(m => {
-              const selected = config.brain.defaultModel === m.id
-              return (
-                <button
-                  key={m.id}
-                  type="button"
-                  onClick={() => setConfig({ ...config, brain: { ...config.brain, defaultModel: m.id } })}
-                  className={`rounded-2xl border p-4 text-left transition-colors flex flex-col justify-between ${selected ? 'border-accent bg-accent/5' : 'border-line bg-bg hover:border-ink/20'}`}
-                >
-                  <div>
-                    <div className="flex items-center justify-between">
-                      <span className="font-display text-sm font-semibold">{m.name}</span>
-                      {m.recommended && <span className="label !text-accent">Recommended</span>}
-                    </div>
-                    <p className="mt-2 text-xs text-mute leading-relaxed">{m.description}</p>
-                  </div>
-                  <div className="mt-4 pt-3 border-t border-line/60 flex items-center justify-between text-[11px] font-mono text-mute">
-                    <span>Size: {m.size}</span>
-                    <span>Min: {m.minRAM}</span>
-                  </div>
-                </button>
-              )
-            })}
+          <div>
+            <h3 className="font-display text-lg font-semibold">Online AI Response Style</h3>
+            <p className="text-xs text-mute">
+              Hosted by Otomo with an automatic no-download offline fallback. Students do not select or install models.
+            </p>
           </div>
 
           {/* Hyperparameters */}
@@ -586,8 +550,8 @@ export function Studio({ onBack }: StudioProps) {
               <input
                 type="range"
                 min="256"
-                max="2048"
-                step="128"
+                max="768"
+                step="64"
                 value={config.brain.maxTokens}
                 onChange={e => setConfig({ ...config, brain: { ...config.brain, maxTokens: parseInt(e.target.value) } })}
                 className="w-full accent-accent"

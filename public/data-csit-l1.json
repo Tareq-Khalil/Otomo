@@ -1,0 +1,81 @@
+{
+  "courses": {
+    "CSC-111": { "name": "Fundamentals of Programming", "color": "#4da3ff" },
+    "MTH-111": { "name": "Mathematics (1)", "color": "#ffd43b" },
+    "ECE-111": { "name": "Digital Logic Design", "color": "#a78bfa" },
+    "PHY-113": { "name": "Physics (1)", "color": "#e879f9" },
+    "LRA-101": { "name": "Japanese Culture", "color": "#94a3b8" },
+    "LRA-102": { "name": "Introduction to Philosophy", "color": "#ff9f43" },
+    "LRA-104": { "name": "Music and Technology", "color": "#ff9f43" },
+    "LRA-105": { "name": "Theater and Drama", "color": "#ff9f43" },
+    "LRA-401": { "name": "Japanese Language (1)", "color": "#3ecf8e" },
+    "English for Provisional Students": { "name": "English for Provisional Students", "color": "#f472b6" }
+  },
+  "schedules": {
+    "1": [
+      { "course": "LRA-102 / LRA-104 / LRA-105", "title": "Lecture", "day": 0, "start": "10:45", "end": "12:25", "room": "B18 G.21 / B17 G.09 / B18 G.13", "staff": "Dr. Haytham Elsayed / Prof. Ahmed Awaad" },
+      { "course": "LRA-401", "title": "Japanese Language (1)", "day": 0, "start": "12:30", "end": "14:10", "room": "B18 F1.19", "staff": "" },
+      { "course": "MTH-111", "title": "Lecture", "day": 0, "start": "14:15", "end": "15:55", "room": "B7 G.01", "staff": "Dr. Mhamoud Khalaf" },
+      { "course": "ECE-111", "title": "Laboratory", "day": 1, "start": "09:00", "end": "10:40", "room": "B7 F1.04", "staff": "" },
+      { "course": "LRA-101", "title": "Japanese Culture", "day": 1, "start": "10:45", "end": "12:25", "room": "B18 G08", "staff": "Dr. Amal Refaat" },
+      { "course": "CSC-111", "title": "Lecture", "day": 1, "start": "12:30", "end": "14:10", "room": "B18 G09", "staff": "Dr. Reda" },
+      { "course": "MTH-111", "title": "Tutorial", "day": 2, "start": "09:00", "end": "10:40", "room": "B7 F1.22", "staff": "" },
+      { "course": "PHY-113", "title": "Tutorial", "day": 3, "start": "09:00", "end": "09:50", "room": "B7 F1.20", "staff": "" },
+      { "course": "ECE-111", "title": "Tutorial", "day": 3, "start": "09:50", "end": "10:40", "room": "B7 F1.20", "staff": "" },
+      { "course": "CSC-111", "title": "Laboratory", "day": 3, "start": "12:30", "end": "14:10", "room": "B17 G0.22", "staff": "Eng. Nouran Morad" },
+      { "course": "PHY-113", "title": "Laboratory", "day": 3, "start": "14:15", "end": "15:55", "room": "CoE F1_14", "staff": "" }
+    ],
+    "2": [
+      { "course": "LRA-102 / LRA-104 / LRA-105", "title": "Lecture", "day": 0, "start": "10:45", "end": "12:25", "room": "B18 G.21 / B17 G.09 / B18 G.13", "staff": "Dr. Haytham Elsayed / Prof. Ahmed Awaad" },
+      { "course": "LRA-401", "title": "Japanese Language (1)", "day": 0, "start": "12:30", "end": "14:10", "room": "B18 G18", "staff": "" },
+      { "course": "MTH-111", "title": "Lecture", "day": 0, "start": "14:15", "end": "15:55", "room": "B7 G.01", "staff": "Dr. Mhamoud Khalaf" },
+      { "course": "LRA-101", "title": "Japanese Culture", "day": 1, "start": "10:45", "end": "12:25", "room": "B18 G08", "staff": "Dr. Amal Refaat" },
+      { "course": "CSC-111", "title": "Lecture", "day": 1, "start": "12:30", "end": "14:10", "room": "B18 G09", "staff": "Dr. Reda" },
+      { "course": "CSC-111", "title": "Laboratory", "day": 1, "start": "14:15", "end": "15:55", "room": "B18 G0.14", "staff": "Eng. Nouran Morad" },
+      { "course": "MTH-111", "title": "Tutorial", "day": 2, "start": "10:45", "end": "12:25", "room": "B7 F1.22", "staff": "" },
+      { "course": "PHY-113", "title": "Tutorial", "day": 3, "start": "09:00", "end": "09:50", "room": "B7 F1.21", "staff": "" },
+      { "course": "ECE-111", "title": "Tutorial", "day": 3, "start": "09:50", "end": "10:40", "room": "B7 F1.21", "staff": "" },
+      { "course": "PHY-113", "title": "Lecture", "day": 3, "start": "10:45", "end": "11:35", "room": "B18 G08", "staff": "Dr. Adel Fathy" },
+      { "course": "ECE-111", "title": "Laboratory", "day": 3, "start": "12:30", "end": "14:10", "room": "B7 F1.04", "staff": "" },
+      { "course": "PHY-113", "title": "Laboratory", "day": 3, "start": "14:15", "end": "15:55", "room": "CoE F1_14", "staff": "" }
+    ],
+    "3": [
+      { "course": "CSC-111", "title": "Laboratory", "day": 0, "start": "09:00", "end": "10:40", "room": "B18 G0.17", "staff": "Eng. Nouran Morad" },
+      { "course": "LRA-102 / LRA-104 / LRA-105", "title": "Lecture", "day": 0, "start": "10:45", "end": "12:25", "room": "B18 G.21 / B17 G.09 / B18 G.13", "staff": "Dr. Haytham Elsayed / Prof. Ahmed Awaad" },
+      { "course": "MTH-111", "title": "Tutorial", "day": 1, "start": "09:00", "end": "09:50", "room": "B7 F1.22", "staff": "" },
+      { "course": "LRA-101", "title": "Japanese Culture", "day": 1, "start": "10:45", "end": "12:25", "room": "B18 G08", "staff": "Dr. Amal Refaat" },
+      { "course": "CSC-111", "title": "Lecture", "day": 1, "start": "12:30", "end": "14:10", "room": "B18 G09", "staff": "Dr. Reda" },
+      { "course": "ECE-111", "title": "Lecture", "day": 2, "start": "09:00", "end": "09:50", "room": "B18 F1.08", "staff": "" },
+      { "course": "ECE-111", "title": "Laboratory", "day": 2, "start": "10:45", "end": "12:25", "room": "B7 F1.04", "staff": "" },
+      { "course": "PHY-113", "title": "Tutorial", "day": 3, "start": "09:50", "end": "10:40", "room": "B7 F1.22", "staff": "" },
+      { "course": "MTH-111", "title": "Tutorial", "day": 3, "start": "12:30", "end": "14:10", "room": "B7 F1.20", "staff": "" },
+      { "course": "PHY-113", "title": "Laboratory", "day": 3, "start": "14:15", "end": "15:55", "room": "CoE F1_14", "staff": "" }
+    ],
+    "4": [
+      { "course": "MTH-111", "title": "Lecture", "day": 0, "start": "09:00", "end": "10:40", "room": "B7 G.01", "staff": "Dr. Mhamoud Khalaf" },
+      { "course": "English for Provisional Students", "title": "Class", "day": 0, "start": "10:45", "end": "12:25", "room": "B18 G08", "staff": "Dr. Aml Gomaa" },
+      { "course": "LRA-102 / LRA-104 / LRA-105", "title": "Lecture", "day": 0, "start": "12:30", "end": "14:10", "room": "B18 G.21 / B17 G.09 / B18 G.13", "staff": "Dr. Haytham Elsayed / Prof. Ahmed Awaad" },
+      { "course": "LRA-401", "title": "Japanese Language (1)", "day": 0, "start": "14:15", "end": "15:55", "room": "B18 F1.19", "staff": "" },
+      { "course": "PHY-113", "title": "Tutorial", "day": 1, "start": "09:00", "end": "09:50", "room": "B18 G19", "staff": "" },
+      { "course": "ECE-111", "title": "Tutorial", "day": 1, "start": "09:50", "end": "10:40", "room": "B18 G16", "staff": "" },
+      { "course": "ECE-111", "title": "Laboratory", "day": 2, "start": "09:00", "end": "10:40", "room": "B7 F1.04", "staff": "" },
+      { "course": "MTH-111", "title": "Tutorial", "day": 2, "start": "10:45", "end": "12:25", "room": "B7 F1.20", "staff": "" },
+      { "course": "CSC-111", "title": "Laboratory", "day": 3, "start": "09:00", "end": "10:40", "room": "B18 G0.5", "staff": "Eng. Nouran Morad" },
+      { "course": "PHY-113", "title": "Laboratory", "day": 3, "start": "10:45", "end": "12:25", "room": "CoE F1_14", "staff": "" },
+      { "course": "PHY-113", "title": "Lecture", "day": 3, "start": "12:30", "end": "14:10", "room": "B18 G08", "staff": "Dr. Adel Fathy" }
+    ],
+    "5": [
+      { "course": "MTH-111", "title": "Lecture", "day": 0, "start": "09:00", "end": "10:40", "room": "B7 G.01", "staff": "Dr. Mhamoud Khalaf" },
+      { "course": "English for Provisional Students", "title": "Class", "day": 0, "start": "10:45", "end": "12:25", "room": "B18 G08", "staff": "Dr. Aml Gomaa" },
+      { "course": "LRA-102 / LRA-104 / LRA-105", "title": "Lecture", "day": 0, "start": "12:30", "end": "14:10", "room": "B18 G.21 / B17 G.09 / B18 G.13", "staff": "Dr. Haytham Elsayed / Prof. Ahmed Awaad" },
+      { "course": "LRA-401", "title": "Japanese Language (1)", "day": 0, "start": "14:15", "end": "15:55", "room": "B18 G18", "staff": "" },
+      { "course": "PHY-113", "title": "Tutorial", "day": 1, "start": "09:00", "end": "09:50", "room": "B18 G16", "staff": "" },
+      { "course": "ECE-111", "title": "Tutorial", "day": 1, "start": "09:50", "end": "10:40", "room": "B18 G19", "staff": "" },
+      { "course": "ECE-111", "title": "Laboratory", "day": 1, "start": "10:45", "end": "12:25", "room": "B7 F1.04", "staff": "" },
+      { "course": "CSC-111", "title": "Laboratory", "day": 2, "start": "09:00", "end": "10:40", "room": "B17 G0.1", "staff": "Eng. Nouran Morad" },
+      { "course": "MTH-111", "title": "Tutorial", "day": 2, "start": "10:45", "end": "12:25", "room": "B7 F1.20", "staff": "" },
+      { "course": "English for Provisional Students", "title": "Class", "day": 2, "start": "12:30", "end": "14:10", "room": "Blue Hall", "staff": "" },
+      { "course": "ECE-111", "title": "Lecture", "day": 2, "start": "14:15", "end": "15:55", "room": "B18 G08", "staff": "Dr. Sameh Sherif / Dr. Ahmed Allam" }
+    ]
+  }
+}

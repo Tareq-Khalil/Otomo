@@ -1,6 +1,8 @@
-# Otomo (お供) · Update 4 · v4.0.0
+# Otomo (お供) · v5.1.1
 
 A local-first academic companion, timetable, exam hall locator, offline task manager, and focus timer designed for E-JUST (Egypt-Japan University of Science and Technology) students.
+
+FoE, BAS Level 1, and CSIT Level 1 timetables are supported. Otomo-chan tries hosted AI when the app owner configures it; if it is unavailable, her built-in study and app-help fallback works without downloading a model or using the device's GPU. See [the online AI deployment guide](./docs/OTOMO_AI_ECOSYSTEM.md) for the one-time optional Cloudflare Workers AI setup and its free-tier limits.
 
 Built with **React 19**, **Vite 6**, **TypeScript**, **Tailwind CSS v4**, **Motion**, and **Vite PWA (Workbox)** with a Japanese anime aesthetic. Supports English, 日本語, and Rōmaji.
 
@@ -12,6 +14,12 @@ npm run build
 Deployed on Vercel. Set `VITE_SITE_URL` to match your production domain. Configure `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` to enable cloud synchronization.
 
 ---
+
+## What's New in v5.1.1
+
+- Added the BAS Level 1 timetable and faculty-specific group/section choices.
+- Added the CSIT Level 1 timetable for Groups 1 and 2 (Sections 1–5).
+- Cached BAS and CSIT timetable data for offline access.
 
 ## What's New in Update 4 (v4.0.0)
 
@@ -75,6 +83,7 @@ To enable cloud synchronization for v3, run the SQL migrations in order in your 
 
 ## Version History
 
+- **v5.1.1**: Added BAS and CSIT Level 1 timetables, correct group/section choices, and offline timetable caching.
 - **v4.0.0 (Update 4)**: Search and social metadata improvements, sitemap, more frequent PWA update checks, text-only Otomo-chan replies with microphone input retained, verified admin controls, and private feedback attachments.
 - **v3.1.0**: Verified admin controls, private feedback attachments, stronger SEO metadata, and reliable PWA update checks.
 - **v3.0.0 (Major Update 3)**: FoE Level 1 Midterm exam schedule integration with Building 18 room locator, hybrid guest/cloud account system, personal events IndexedDB sync, anime mascot companion & student pass, and multi-step onboarding.

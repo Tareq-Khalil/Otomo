@@ -1,5 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import { readFile } from 'node:fs/promises'
 import {
   JAPANESE_PHRASES,
   localDateKey,
@@ -10,6 +11,7 @@ import {
 import { threeWay, type Fields } from '../src/lib/merge.ts'
 import { addDays, clock, dur, iso, mins, secsOf, weekStart } from '../src/lib/time.ts'
 import { getGroups, getSections, isSupported } from '../src/lib/faculties.ts'
+import { isData } from '../src/lib/types.ts'
 
 test('Japanese Daily Phrase catalog integrity', () => {
   assert.ok(JAPANESE_PHRASES.length >= 24)
@@ -90,6 +92,48 @@ test('Time and faculty helpers', () => {
   assert.deepEqual(secsOf(2), [4, 5, 6])
   assert.equal(isSupported('foe', 1), true)
   assert.equal(isSupported('foe', 2), false)
+  assert.equal(isSupported('bas', 1), true)
+  assert.equal(isSupported('csit', 1), true)
   assert.equal(getGroups('foe').length, 8)
   assert.deepEqual(getSections('foe', 2), [4, 5, 6])
+  assert.deepEqual(getGroups('bas'), [1, 2, 3])
+  assert.deepEqual(getSections('bas', 1), [1, 2])
+  assert.deepEqual(getSections('bas', 2), [3, 4])
+  assert.deepEqual(getSections('bas', 3), [5])
+  assert.deepEqual(getGroups('csit'), [1, 2])
+  assert.deepEqual(getSections('csit', 1), [1, 2, 3])
+  assert.deepEqual(getSections('csit', 2), [4, 5])
+})
+
+test('BAS Level 1 timetable data covers all five sections', async () => {
+  const json = await readFile(new URL('../public/data-bas-l1.json', import.meta.url), 'utf8')
+  const timetable: unknown = JSON.parse(json)
+
+  assert.ok(isData(timetable))
+  assert.deepEqual(Object.keys(timetable.schedules).sort(), ['1', '2', '3', '4', '5'])
+  for (const events of Object.values(timetable.schedules)) {
+    assert.ok(events.length > 0)
+    assert.ok(events.every(event => event.start < event.end))
+  }
+})
+
+test('CSIT Level 1 timetable data covers all five sections and core courses', async () => {
+  const json = await readFile(new URL('../public/data-csit-l1.json', import.meta.url), 'utf8')
+  const timetable: unknown = JSON.parse(json)
+
+  assert.ok(isData(timetable))
+  assert.deepEqual(Object.keys(timetable.schedules).sort(), ['1', '2', '3', '4', '5'])
+  assert.ok(timetable.courses['CSC-111'])
+  assert.ok(timetable.courses['ECE-111'])
+  for (const events of Object.values(timetable.schedules)) {
+    assert.ok(events.length > 0)
+    assert.ok(events.every(event => event.start < event.end))
+    assert.ok(events.every(event => event.day >= 0 && event.day <= 4))
+    const ordered = [...events].sort((a, b) => a.day - b.day || a.start.localeCompare(b.start))
+    for (let i = 1; i < ordered.length; i++) {
+      if (ordered[i - 1].day === ordered[i].day) {
+        assert.ok(ordered[i - 1].end <= ordered[i].start, 'CSIT section has overlapping classes')
+      }
+    }
+  }
 })

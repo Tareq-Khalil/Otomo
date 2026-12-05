@@ -64,10 +64,25 @@ export interface Conversation {
   updatedAt: number
   owner: string
   pinned?: boolean
+  summary?: string
 }
 
 // ─── Student Long-term Memory ───────────────────────────────────────────────
-export type MemoryCategory = 'preference' | 'academic' | 'project' | 'goal' | 'fact'
+export type MemoryCategory =
+  | 'profile'
+  | 'preferences'
+  | 'projects'
+  | 'goals'
+  | 'important_facts'
+  | 'conversation_summaries'
+  // Legacy local IndexedDB categories preserved for backward compatibility
+  | 'preference'
+  | 'academic'
+  | 'project'
+  | 'goal'
+  | 'fact'
+
+export type MemoryApprovalStatus = 'pending' | 'approved' | 'rejected'
 
 export interface StudentMemory {
   id: string
@@ -76,6 +91,32 @@ export interface StudentMemory {
   content: string
   importance: number // 1 to 5
   isActive: boolean
+  approvalStatus?: MemoryApprovalStatus
+  sourceConversationId?: string
+  createdAt: number
+  updatedAt: number
+}
+
+// ─── User-Customizable Personality Profiles ─────────────────────────────────
+export type PersonalityMode = 'casual' | 'study' | 'professional' | 'custom'
+
+export interface PersonalityProfile {
+  id: string
+  owner: string
+  name: string
+  mode: PersonalityMode
+  characterDescription: string
+  personalityTraits: string[]
+  communicationStyle: string
+  formality: number // 0-100
+  humor: number // 0-100
+  friendliness: number // 0-100
+  proactiveness: number // 0-100
+  responseLength: 'concise' | 'balanced' | 'detailed'
+  emojiUsage: 'none' | 'minimal' | 'moderate' | 'expressive'
+  languagePreferences: string
+  systemInstructions: string
+  isDefault: boolean
   createdAt: number
   updatedAt: number
 }

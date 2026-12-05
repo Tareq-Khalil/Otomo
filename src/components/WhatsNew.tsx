@@ -21,8 +21,8 @@ export function WhatsNew() {
           <Sparkles size={24} />
         </div>
         <p className="font-mono text-[10px] uppercase tracking-[0.18em] text-accent">Otomo {VERSION}</p>
-        <h3 className="mt-2 max-w-[14rem] font-display text-3xl font-semibold leading-tight italic">Small update.<br />Serious upgrades.</h3>
-        <p className="jp mt-2 text-sm">アップデート 4.1.0</p>
+        <h3 className="mt-2 max-w-[14rem] font-display text-3xl font-semibold leading-tight italic">More students.<br />More schedules.</h3>
+        <p className="jp mt-2 text-sm">アップデート 5.1.1</p>
       </div>
       <div className="mb-5 space-y-2.5">
         {NOTES.map((note, index) => (

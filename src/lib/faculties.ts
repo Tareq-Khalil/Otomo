@@ -35,6 +35,28 @@ export const FACULTIES: FacultyConfig[] = [
     ],
   },
   {
+    id: 'bas',
+    name: 'Faculty of Basic and Applied Sciences',
+    shortName: 'BAS',
+    supported: true,
+    maxGroups: 3,
+    sectionsPerGroup: 2,
+    levels: [
+      { level: 1, label: 'Level 1', supported: true },
+    ],
+  },
+  {
+    id: 'csit',
+    name: 'Faculty of Computer Science and Information Technology',
+    shortName: 'CSIT',
+    supported: true,
+    maxGroups: 2,
+    sectionsPerGroup: 3,
+    levels: [
+      { level: 1, label: 'Level 1', supported: true },
+    ],
+  },
+  {
     id: 'fib',
     name: 'Faculty of International Business',
     shortName: 'FIB',
@@ -76,5 +98,13 @@ export const getGroups = (facultyId: string): number[] => {
 export const getSections = (facultyId: string, group: number): number[] => {
   const fac = getFaculty(facultyId)
   if (!fac) return []
+  if (facultyId === 'bas') {
+    const sections: Record<number, number[]> = { 1: [1, 2], 2: [3, 4], 3: [5] }
+    return sections[group] ?? []
+  }
+  if (facultyId === 'csit') {
+    const sections: Record<number, number[]> = { 1: [1, 2, 3], 2: [4, 5] }
+    return sections[group] ?? []
+  }
   return Array.from({ length: fac.sectionsPerGroup }, (_, i) => (group - 1) * fac.sectionsPerGroup + i + 1)
 }

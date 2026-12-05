@@ -268,6 +268,8 @@ export function StudentCard() {
                 onChange={e => {
                   const newFac = e.target.value
                   setFaculty(newFac)
+                  setLevel(1)
+                  setGroup(1)
                   const newSecs = getSections(newFac, 1)
                   if (newSecs.length) setSection(newSecs[0])
                 }}

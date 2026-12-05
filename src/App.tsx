@@ -37,10 +37,16 @@ const TABS = [
 export type View = (typeof TABS)[number]['id'] | 'studio'
 
 
-function useData() {
+function useData(faculty: string, level: number) {
+  const timetableFaculty = ['bas', 'csit'].includes(faculty) && level === 1 ? faculty : 'foe'
+  const key = `uh:data:${timetableFaculty}:1`
   const [d, setD] = useState<Data | null>(() => {
     try {
-      const cached = JSON.parse(localStorage.getItem('uh:data') ?? 'null')
+      const cached = JSON.parse(
+        localStorage.getItem(key) ??
+          (timetableFaculty === 'foe' ? localStorage.getItem('uh:data') : null) ??
+          'null'
+      )
       return isData(cached) ? cached : null
     } catch {
       return null
@@ -49,8 +55,15 @@ function useData() {
   const [failed, setFailed] = useState(false)
   const load = useCallback(async () => {
     try {
+      const cached = JSON.parse(localStorage.getItem(key) ?? 'null')
+      if (isData(cached)) setD(cached)
+      else setD(null)
+    } catch {
+      setD(null)
+    }
+    try {
       const response = await fetch(
-        `${import.meta.env.BASE_URL}data.json`,
+        `${import.meta.env.BASE_URL}${timetableFaculty === 'foe' ? 'data.json' : `data-${timetableFaculty}-l1.json`}`,
         { cache: 'no-cache' }
       )
       if (!response.ok) {
@@ -63,14 +76,14 @@ function useData() {
       setD(json)
       setFailed(false)
       try {
-        localStorage.setItem('uh:data', JSON.stringify(json))
+        localStorage.setItem(key, JSON.stringify(json))
       } catch {
       }
     } catch (error) {
       console.error('Could not refresh timetable:', error)
       setFailed(true)
     }
-  }, [])
+  }, [faculty, key, level])
   useEffect(() => {
     void load()
     const handleOnline = () => {
@@ -88,7 +101,7 @@ function useData() {
 export default function App() {
   const [s, setS] = usePersisted<State>('uh:state', blank)
   const [view, setView] = useState<View>('home')
-  const { d, failed } = useData()
+  const { d, failed } = useData(s.faculty || 'foe', s.level || 1)
   const set = (p: Partial<State>) => setS(o => ({ ...o, ...p }))
 
   useEffect(() => {

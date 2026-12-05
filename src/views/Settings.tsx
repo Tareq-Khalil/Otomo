@@ -8,6 +8,7 @@ import { ProfileCompletion } from '@/components/ProfileCompletion'
 import { OtomoCharacter } from '@/components/OtomoCharacter'
 import { FeedbackModal } from '@/components/FeedbackModal'
 import { MemoryManagerModal } from '@/components/MemoryManagerModal'
+import { PersonalityModal } from '@/components/PersonalityModal'
 import { importTasks, listTasks, removeAllTasks } from '@/lib/tasks'
 import { importEvents, listEvents, removeAllEvents } from '@/lib/events'
 import { useApp } from '@/lib/store'
@@ -27,6 +28,7 @@ export function Settings({ onOpenStudio }: SettingsProps) {
 
   const [feedbackOpen, setFeedbackOpen] = useState(false)
   const [memoryOpen, setMemoryOpen] = useState(false)
+  const [personalityOpen, setPersonalityOpen] = useState(false)
   const [isAdmin, setIsAdmin] = useState(false)
   const [statusNotice, setStatusNotice] = useState('')
   const [confirmReset, setConfirmReset] = useState(false)
@@ -110,6 +112,14 @@ export function Settings({ onOpenStudio }: SettingsProps) {
                 >
                   <Brain size={12} />
                   <span>Manage Memories</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setPersonalityOpen(true)}
+                  className="inline-flex items-center gap-1.5 rounded-xl border border-line bg-bg px-2.5 py-1.5 font-mono text-[10px] uppercase tracking-wider text-ink hover:border-accent hover:text-accent transition-colors"
+                >
+                  <Sparkles size={12} />
+                  <span>Personalities</span>
                 </button>
                 <button
                   type="button"
@@ -212,7 +222,7 @@ export function Settings({ onOpenStudio }: SettingsProps) {
       </div>
 
       <footer className="mt-10 border-t border-line pt-5">
-        <p className="label">Otomo · v4.0.0 · built for E-JUST students</p>
+        <p className="label">Otomo · v5.1.1 · built for E-JUST students</p>
         <a className="label mt-2 inline-block !text-accent" href="https://github.com/Tareq-Khalil" target="_blank" rel="noopener noreferrer">
           @tls123 on github ↗
         </a>
@@ -221,6 +231,7 @@ export function Settings({ onOpenStudio }: SettingsProps) {
       {/* Modals */}
       <FeedbackModal open={feedbackOpen} onClose={() => setFeedbackOpen(false)} />
       <MemoryManagerModal open={memoryOpen} owner={owner} onClose={() => setMemoryOpen(false)} />
+      <PersonalityModal open={personalityOpen} owner={owner} onClose={() => setPersonalityOpen(false)} />
     </>
   )
 }

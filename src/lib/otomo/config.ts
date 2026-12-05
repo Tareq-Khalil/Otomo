@@ -36,11 +36,11 @@ Respond in the language the student uses. Use Japanese greetings only when they 
 }
 
 export const DEFAULT_BRAIN: BrainConfig = {
-  defaultModel: 'Qwen2.5-0.5B-Instruct-q4f16_1-MLC',
+  defaultModel: '@cf/meta/llama-3.2-3b-instruct',
   fallbackModel: 'offline-knowledge-engine',
   temperature: 0.7,
   top_p: 0.9,
-  maxTokens: 1024,
+  maxTokens: 768,
   systemPromptTemplate: '{personality}\n\n--- Student Context ---\n{student_context}\n\n--- Memories ---\n{memories}'
 }
 
