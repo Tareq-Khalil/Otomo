@@ -47,6 +47,12 @@ export function isMidtermWeek(data: ExamData | null, date: string): boolean {
   return date >= data.midtermWeek.start && date <= data.midtermWeek.end
 }
 
+export function getUpcomingExams(data: ExamData, today: string): Exam[] {
+  return data.exams
+    .filter(exam => exam.date >= today)
+    .sort((a, b) => a.date.localeCompare(b.date))
+}
+
 /**
  * Given a student code (numeric string like "120260123"),
  * returns the room label for a specific exam, or null if not found.

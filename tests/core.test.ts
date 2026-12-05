@@ -12,6 +12,7 @@ import { threeWay, type Fields } from '../src/lib/merge.ts'
 import { addDays, clock, dur, iso, mins, secsOf, weekStart } from '../src/lib/time.ts'
 import { getGroups, getSections, isSupported } from '../src/lib/faculties.ts'
 import { isData } from '../src/lib/types.ts'
+import { getUpcomingExams, type Exam, type ExamData } from '../src/lib/exams.ts'
 
 test('Japanese Daily Phrase catalog integrity', () => {
   assert.ok(JAPANESE_PHRASES.length >= 24)
@@ -103,6 +104,34 @@ test('Time and faculty helpers', () => {
   assert.deepEqual(getGroups('csit'), [1, 2])
   assert.deepEqual(getSections('csit', 1), [1, 2, 3])
   assert.deepEqual(getSections('csit', 2), [4, 5])
+})
+
+test('Upcoming exams exclude past dates and sort remaining exams chronologically', () => {
+  const exam = (id: string, date: string): Exam => ({
+    id,
+    courseCode: id.toUpperCase(),
+    courseName: id,
+    subtitle: null,
+    date,
+    instructor: 'Instructor',
+    rooms: [],
+  })
+  const examData: ExamData = {
+    faculty: 'foe',
+    level: 1,
+    term: 'Fall 2026 Midterm',
+    building: '18',
+    defaultTime: { start: '09:00', end: '10:15' },
+    midtermWeek: { start: '2026-11-08', end: '2026-11-13' },
+    exams: [
+      exam('past', '2026-11-08'),
+      exam('later', '2026-12-12'),
+      exam('earlier', '2026-12-10'),
+    ],
+  }
+
+  assert.deepEqual(getUpcomingExams(examData, '2026-12-05').map(item => item.id), ['earlier', 'later'])
+  assert.deepEqual(getUpcomingExams(examData, '2026-12-13'), [])
 })
 
 test('BAS Level 1 timetable data covers all five sections', async () => {

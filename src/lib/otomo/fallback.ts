@@ -120,6 +120,7 @@ export async function generateFallbackResponse({
       const examData = toolRes.data as {
         term?: string
         building?: string
+        message?: string
         exams: { courseCode: string; courseName: string; date: string; time: string; room: string | null; instructor: string }[]
       }
       if (examData.exams.length > 0) {
@@ -132,7 +133,7 @@ export async function generateFallbackResponse({
         await emit(`Here is your exam schedule${examData.term ? ` (${examData.term})` : ''}, ${name}:\n\n${list}\n\nBring your university ID and arrive 15 minutes early.`)
         return fullResponse
       }
-      await emit(`I don't see any exam data loaded for your faculty/level yet, ${name}.`)
+      await emit(examData.message || `No upcoming exam dates are listed for your faculty and level, ${name}.`)
       return fullResponse
     }
   }
@@ -143,15 +144,24 @@ export async function generateFallbackResponse({
     query.includes('class') ||
     query.includes('lecture') ||
     query.includes('timetable') ||
+    query.includes('event') ||
     (query.includes('today') && (query.includes('what') || query.includes('have'))) ||
     query.includes('tomorrow') ||
-    query.includes('next class')
+    query.includes('next class') ||
+    /(?:جدول|الجدول|جدولي|الحصص|المحاضرات|مواعيدي|أحداثي|احداثي|اليوم|غدا|غدًا|غداً)/u.test(query)
   ) {
     const dayMatch = query.match(/\b(sunday|monday|tuesday|wednesday|thursday|friday|saturday|today|tomorrow)\b/i)
+    const dateMatch = query.match(/\b\d{4}-\d{2}-\d{2}\b/)
     const isNextClass = query.includes('next class')
-    const targetDay = dayMatch ? dayMatch[1].toLowerCase() : (isNextClass ? undefined : undefined)
+    const targetDay = dayMatch
+      ? dayMatch[1].toLowerCase()
+      : query.includes('اليوم')
+        ? 'today'
+        : /(?:غدا|غدًا|غداً)/u.test(query)
+          ? 'tomorrow'
+          : undefined
 
-    const toolRes = await executeTool('lookup_schedule', { day: targetDay }, ctx)
+    const toolRes = await executeTool('lookup_schedule', dateMatch ? { date: dateMatch[0] } : { day: targetDay }, ctx)
     if (!toolRes.success) {
       await emit(`I couldn't read your timetable: ${toolRes.error || 'lookup failed'}. Check that your section is set in Settings.`)
       return fullResponse
@@ -159,6 +169,7 @@ export async function generateFallbackResponse({
     if (toolRes.data) {
       const scheduleData = toolRes.data as {
         day?: string
+        date?: string
         isMidtermWeek?: boolean
         events?: { day?: string; course: string; courseName: string; title: string; time: string; room: string; staff: string }[]
       }
@@ -195,13 +206,18 @@ export async function generateFallbackResponse({
           .join('\n\n')
         const period = isNextClass
           ? 'your next scheduled item'
-          : scheduleData.day
+          : scheduleData.date
+            ? `**${scheduleData.date}${scheduleData.day ? ` (${scheduleData.day})` : ''}**`
+            : scheduleData.day
             ? `**${scheduleData.day}**`
             : 'your next 7 days'
         await emit(`Here is ${period}, ${name}:\n\n${list}`)
         return fullResponse
       }
-      await emit(`Nothing scheduled for ${scheduleData.day || 'that day'}, ${name}. Enjoy the breathing room — or knock out a task early.`)
+      const emptyScope = scheduleData.date
+        ? `${scheduleData.date}${scheduleData.day ? ` (${scheduleData.day})` : ''}`
+        : scheduleData.day || 'that day'
+      await emit(`Nothing scheduled for ${emptyScope}, ${name}. Enjoy the breathing room — or knock out a task early.`)
       return fullResponse
     }
   }

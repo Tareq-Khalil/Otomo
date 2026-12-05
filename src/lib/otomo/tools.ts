@@ -14,7 +14,7 @@ import {
 } from '@/lib/tasks'
 import { createEvent as idbCreateEvent, listEvents as idbListEvents, updateEvent as idbUpdateEvent } from '@/lib/events'
 import { eventsOn, forSection, info } from '@/lib/schedule'
-import { getRoomForCode, isMidtermWeek, type ExamData } from '@/lib/exams'
+import { getRoomForCode, getUpcomingExams, isMidtermWeek, type ExamData } from '@/lib/exams'
 import { addDays, iso } from '@/lib/time'
 import { proposeMemory } from './memory'
 import { searchConversations } from './conversations'
@@ -96,6 +96,7 @@ const lookupSchedule: ToolDefinition = {
   description: "Look up the student's class schedule, personal events, and exams for a specific day or the full week.",
   parameters: {
     day: { type: 'string', description: 'Day of the week (e.g. "monday", "tomorrow", "today"). Omit for full week.' },
+    date: { type: 'string', description: 'Specific date in YYYY-MM-DD format.' },
   },
   async execute(args, ctx) {
     const { data, state } = ctx
@@ -108,6 +109,33 @@ const lookupSchedule: ToolDefinition = {
       sunday: 0, monday: 1, tuesday: 2, wednesday: 3, thursday: 4, friday: 5, saturday: 6,
     }
     const dayNames = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday']
+    const scheduleForDate = (targetDate: Date) => {
+      const rows = eventsOn(state, data, targetDate, dbEvents, examData)
+      const date = iso(targetDate)
+      return {
+        day: dayNames[targetDate.getDay()],
+        date,
+        isMidtermWeek: isMidtermWeek(examData, date),
+        events: rows.map(e => ({
+          date,
+          day: dayNames[e.day],
+          course: e.course,
+          courseName: e.ownEventId || e.own ? e.course : e.isExam ? `${e.course} Midterm` : info(data, e.course).name,
+          title: e.title,
+          time: `${e.start} - ${e.end}`,
+          room: e.room,
+          staff: e.staff,
+          isExam: Boolean(e.isExam),
+          isPersonal: Boolean(e.ownEventId || e.own),
+        })),
+      }
+    }
+
+    if (typeof args.date === 'string') {
+      if (!isValidDate(args.date)) return { success: false, error: 'Date must be a real date in YYYY-MM-DD format.' }
+      const [year, month, day] = args.date.split('-').map(Number)
+      return { success: true, data: scheduleForDate(new Date(year, month - 1, day)) }
+    }
 
     if (args.day && typeof args.day === 'string') {
       const lower = args.day.toLowerCase()
@@ -120,27 +148,7 @@ const lookupSchedule: ToolDefinition = {
         const diff = (dayNum - targetDate.getDay() + 7) % 7
         targetDate = addDays(targetDate, diff)
       }
-
-      const rows = eventsOn(state, data, targetDate, dbEvents, examData)
-      return {
-        success: true,
-        data: {
-          day: dayNames[targetDate.getDay()],
-          date: iso(targetDate),
-          isMidtermWeek: isMidtermWeek(examData, iso(targetDate)),
-          events: rows.map(e => ({
-            day: dayNames[e.day],
-            course: e.course,
-            courseName: e.ownEventId || e.own ? e.course : e.isExam ? `${e.course} Midterm` : info(data, e.course).name,
-            title: e.title,
-            time: `${e.start} - ${e.end}`,
-            room: e.room,
-            staff: e.staff,
-            isExam: Boolean(e.isExam),
-            isPersonal: Boolean(e.ownEventId || e.own),
-          })),
-        },
-      }
+      return { success: true, data: scheduleForDate(targetDate) }
     }
 
     const allEvents: {
@@ -153,6 +161,7 @@ const lookupSchedule: ToolDefinition = {
       room: string
       staff: string
       isExam: boolean
+      isPersonal: boolean
     }[] = []
     const today = new Date()
     for (let i = 0; i < 7; i++) {
@@ -169,6 +178,7 @@ const lookupSchedule: ToolDefinition = {
           room: e.room,
           staff: e.staff,
           isExam: Boolean(e.isExam),
+          isPersonal: Boolean(e.ownEventId || e.own),
         })
       }
     }
@@ -236,7 +246,6 @@ const lookupEvents: ToolDefinition = {
         data: events
           .filter(event => !event.deletedAt)
           .sort((a, b) => a.date.localeCompare(b.date) || a.startTime.localeCompare(b.startTime))
-          .slice(0, 50)
           .map(({ id, title, date, startTime, endTime }) => ({ id, title, date, startTime, endTime })),
       }
     } catch (error) {
@@ -477,8 +486,23 @@ const lookupExams: ToolDefinition = {
       return { success: true, data: { exams: [], message: 'No exam schedule available for your faculty/level yet.' } }
     }
     const today = iso(new Date())
-    const upcoming = examData.exams.filter(e => e.date >= today)
-    const list = (upcoming.length ? upcoming : examData.exams).map(e => ({
+    const upcoming = getUpcomingExams(examData, today)
+    if (!upcoming.length) {
+      const lastListedDate = [...examData.exams].sort((a, b) => b.date.localeCompare(a.date))[0]?.date
+      return {
+        success: true,
+        data: {
+          term: examData.term,
+          building: examData.building,
+          midtermWeek: examData.midtermWeek,
+          exams: [],
+          message: lastListedDate
+            ? `No upcoming exams are listed for ${examData.term}. The latest exam date in the loaded schedule was ${lastListedDate}, which has passed.`
+            : `No exam dates are listed for ${examData.term}.`,
+        },
+      }
+    }
+    const list = upcoming.map(e => ({
       courseCode: e.courseCode,
       courseName: e.courseName,
       subtitle: e.subtitle,
@@ -669,21 +693,62 @@ export async function executeTool(
 export async function buildLiveAppContext(ctx: ToolContext, enabledTools: string[], userMessage = ''): Promise<string> {
   const parts: string[] = []
   const enabled = new Set(enabledTools)
+  const requestedDate = userMessage.match(/\b\d{4}-\d{2}-\d{2}\b/)?.[0]
+  const requestedDay =
+    userMessage.match(/\b(?:today|tomorrow|sunday|monday|tuesday|wednesday|thursday|friday|saturday)\b/i)?.[0] ??
+    (userMessage.includes('اليوم') ? 'today' : /(?:غدا|غدًا|غداً)/u.test(userMessage) ? 'tomorrow' : undefined)
+  const asksAboutSchedule =
+    /\b(?:schedule|timetable|class(?:es)?|lecture(?:s)?|calendar|events?|appointments?|weekly|next week)\b/i.test(userMessage) ||
+    (/\b(?:what|which|when|have|am i)\b/i.test(userMessage) && /\b(?:today|tomorrow|sunday|monday|tuesday|wednesday|thursday|friday|saturday)\b/i.test(userMessage)) ||
+    (Boolean(requestedDate) && /\b(?:what|which|when|have|schedule|timetable|class|event)\b/i.test(userMessage)) ||
+    /(?:جدول|الجدول|جدولي|الحصص|المحاضرات|مواعيدي|أحداثي|احداثي|اليوم|غدا|غدًا|غداً)/u.test(userMessage)
 
   if (enabled.has('lookup_schedule') || enabled.has('getSchedule')) {
-    const res = await executeTool('lookup_schedule', { day: 'today' }, ctx)
+    const scheduleArgs = asksAboutSchedule
+      ? requestedDate
+        ? { date: requestedDate }
+        : requestedDay
+          ? { day: requestedDay.toLowerCase() }
+          : {}
+      : { day: 'today' }
+    const res = await executeTool('lookup_schedule', scheduleArgs, ctx)
     if (res.success && res.data) {
-      const d = res.data as { day: string; events: { courseName: string; title: string; time: string; room: string }[] }
+      const d = res.data as {
+        day?: string
+        date?: string
+        events: {
+          date: string
+          day: string
+          courseName: string
+          title: string
+          time: string
+          room: string
+          staff: string
+          isExam: boolean
+          isPersonal: boolean
+        }[]
+      }
       if (d.events.length > 0) {
+        const scope = d.date
+          ? `on ${d.date} (${d.day})`
+          : d.day
+            ? `for ${d.day}`
+            : 'for the next seven days'
         parts.push(
-          `Today's schedule (${d.day}):\n` +
-            d.events.map(e => `- ${e.courseName} (${e.title}) at ${e.time}${e.room ? ` in ${e.room}` : ''}`).join('\n')
+          asksAboutSchedule
+            ? `Student's schedule ${scope} (each entry includes its date):\n${d.events.map(e => `- ${e.date} ${e.day}: ${e.courseName} (${e.isPersonal ? 'personal event' : e.isExam ? 'exam' : e.title}) at ${e.time}${e.room ? ` in ${e.room}` : ''}${e.staff ? ` · ${e.staff}` : ''}`).join('\n')}`
+            : `Today's schedule (${d.day}):\n${d.events.map(e => `- ${e.courseName} (${e.title}) at ${e.time}${e.room ? ` in ${e.room}` : ''}`).join('\n')}`
         )
       } else {
-        parts.push(`Today's schedule (${d.day}): No classes, exams, or personal events scheduled.`)
+        const scope = d.date ? `on ${d.date} (${d.day})` : d.day ? `for ${d.day}` : 'for the next seven days'
+        parts.push(
+          asksAboutSchedule
+            ? `Student's schedule ${scope}: No classes, exams, or personal events are scheduled.`
+            : `Today's schedule (${d.day}): No classes, exams, or personal events scheduled.`
+        )
       }
     } else {
-      parts.push(`Today's schedule could not be read: ${res.error || 'unknown error'}.`)
+      parts.push(`${asksAboutSchedule ? 'Student schedule' : "Today's schedule"} could not be read: ${res.error || 'unknown error'}.`)
     }
   }
 
@@ -704,13 +769,13 @@ export async function buildLiveAppContext(ctx: ToolContext, enabledTools: string
     }
   }
 
-  if (enabled.has('lookup_events')) {
+  if (enabled.has('lookup_events') && asksAboutSchedule && !requestedDate && !requestedDay) {
     const res = await executeTool('lookup_events', {}, ctx)
     if (res.success && res.data) {
       const events = res.data as { title: string; date: string; startTime: string; endTime: string }[]
       parts.push(
         events.length
-          ? `Student-owned personal events (${events.length}, up to 50 shown):\n${events.map(e => `- ${e.title} on ${e.date}, ${e.startTime}–${e.endTime}`).join('\n')}`
+          ? `All student-owned personal schedule events (${events.length}):\n${events.map(e => `- ${e.title} on ${e.date}, ${e.startTime}–${e.endTime}`).join('\n')}`
           : 'Student-owned personal events: None.'
       )
     } else {
