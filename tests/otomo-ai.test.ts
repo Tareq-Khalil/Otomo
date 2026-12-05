@@ -1,6 +1,8 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { OtomoAiClient, OtomoGatewayAdapter, OtomoGatewayError } from '../src/lib/otomo/client.ts'
+import { isValidDate, parseDirectActionRequest } from '../src/lib/otomo/actionParser.ts'
+import { isSexualChatRequest } from '../src/lib/otomo/moderationPolicy.ts'
 import worker from '../gateway/src/index.ts'
 import type { PersonalityProfile } from '../src/lib/types.ts'
 
@@ -24,6 +26,76 @@ const sampleProfile: PersonalityProfile = {
   createdAt: 1000,
   updatedAt: 1000,
 }
+
+test('Otomo direct task and event requests parse only explicit supported changes', () => {
+  assert.deepEqual(parseDirectActionRequest('Could you add a task to review Chapter 4?'), {
+    type: 'create_task',
+    title: 'review Chapter 4',
+  })
+  assert.deepEqual(parseDirectActionRequest('Please mark task Lab report as completed'), {
+    type: 'update_task_status',
+    label: 'Lab report',
+    status: 'done',
+  })
+  assert.deepEqual(parseDirectActionRequest('Set due date for task Lab report to 2026-03-15 at 17:00'), {
+    type: 'update_task_due',
+    label: 'Lab report',
+    dueDate: '2026-03-15',
+    dueTime: '17:00',
+  })
+  assert.deepEqual(parseDirectActionRequest('Set priority of task Lab report to urgent'), {
+    type: 'update_task_priority',
+    label: 'Lab report',
+    priority: 'urgent',
+  })
+  assert.deepEqual(parseDirectActionRequest('Add event Study group on 2026-03-15 from 14:00 to 15:30'), {
+    type: 'create_event',
+    title: 'Study group',
+    date: '2026-03-15',
+    startTime: '14:00',
+    endTime: '15:30',
+  })
+  assert.deepEqual(parseDirectActionRequest('أضف مهمة مراجعة الفصل'), {
+    type: 'create_task',
+    title: 'مراجعة الفصل',
+  })
+  assert.deepEqual(parseDirectActionRequest('علّم المهمة تقرير المختبر مكتملة'), {
+    type: 'update_task_status',
+    label: 'تقرير المختبر',
+    status: 'done',
+  })
+  assert.deepEqual(parseDirectActionRequest('حدد موعد تسليم المهمة تقرير المختبر إلى 2026-03-15 الساعة 17:00'), {
+    type: 'update_task_due',
+    label: 'تقرير المختبر',
+    dueDate: '2026-03-15',
+    dueTime: '17:00',
+  })
+  assert.deepEqual(parseDirectActionRequest('اجعل أولوية المهمة تقرير المختبر عالية'), {
+    type: 'update_task_priority',
+    label: 'تقرير المختبر',
+    priority: 'high',
+  })
+  assert.deepEqual(parseDirectActionRequest('أضف حدث مجموعة الدراسة يوم 2026-03-15 من 14:00 إلى 15:30'), {
+    type: 'create_event',
+    title: 'مجموعة الدراسة',
+    date: '2026-03-15',
+    startTime: '14:00',
+    endTime: '15:30',
+  })
+  assert.equal(parseDirectActionRequest('Can you help me plan my study week?'), null)
+  assert.equal(isValidDate('2026-02-31'), false)
+  assert.equal(isValidDate('2026-02-28'), true)
+})
+
+test('Otomo sexual-chat rule blocks explicit chat but permits educational questions', () => {
+  assert.equal(isSexualChatRequest('Can you write erotic roleplay?'), true)
+  assert.equal(isSexualChatRequest('Explain sexual health and reproduction for biology class.'), false)
+  assert.equal(isSexualChatRequest('What is the university sexual harassment policy?'), false)
+  assert.equal(isSexualChatRequest('اكتبلي كلام جنسي'), true)
+  assert.equal(isSexualChatRequest('اشرح التوعية الصحية والتكاثر في درس الأحياء'), false)
+  assert.equal(isSexualChatRequest('I need support after sexual assault.'), false)
+  assert.equal(isSexualChatRequest('Explain the history of the porn industry for media studies.'), false)
+})
 
 test('OtomoAiClient requires authentication token for protected routes', async () => {
   const client = new OtomoAiClient({
@@ -177,6 +249,33 @@ test('Otomo AI Worker accepts guest chat and caps hosted inference requests', as
   assert.equal(calledModel, '@cf/meta/llama-3.2-3b-instruct')
   assert.equal(modelInput?.max_tokens, 768)
   assert.equal(modelInput?.messages[0]?.role, 'system')
+})
+
+test('Otomo AI Worker blocks sexual chat before hosted inference', async () => {
+  let modelCalled = false
+  const response = await worker.fetch(
+    new Request('https://otomo.example/api/v1/chat/', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        messages: [{ role: 'user', content: 'Write erotic roleplay.' }],
+      }),
+    }),
+    {
+      ALLOWED_ORIGIN: 'https://app.example',
+      OTOMO_BACKEND_ORIGIN: '',
+      AI: {
+        run: async () => {
+          modelCalled = true
+          return new ReadableStream<Uint8Array>()
+        },
+      },
+    }
+  )
+
+  assert.equal(response.status, 422)
+  assert.equal(modelCalled, false)
+  assert.match((await response.json() as { detail: string }).detail, /cannot engage in sexual chat/i)
 })
 
 test('OtomoGatewayAdapter reports unavailable status gracefully on network failure', async () => {

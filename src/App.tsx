@@ -19,6 +19,7 @@ import { UpdateBanner } from '@/components/UpdateBanner'
 import { WhatsNew } from '@/components/WhatsNew'
 import { JapanesePractice } from '@/components/JapanesePractice'
 import { SyncConfirmDialog } from '@/components/SyncConfirmDialog'
+import { ModerationWarningNotice } from '@/components/ModerationWarningNotice'
 import { initConfig } from '@/lib/otomo/config'
 
 // Lazy load heavy AI and developer modules so Home and core timetable load instantly
@@ -141,8 +142,9 @@ export default function App() {
   const rem = useReminders()
   useEffect(() => {
     document.documentElement.dataset.theme = s.theme
+    document.documentElement.dataset.faculty = ['foe', 'bas', 'csit'].includes(s.faculty) ? s.faculty : 'foe'
     document.querySelector('meta[name=theme-color]')?.setAttribute('content', s.theme === 'dark' ? '#0a0a0b' : '#faf7f5')
-  }, [s.theme])
+  }, [s.theme, s.faculty])
 
   // Support URL hash routing (#developer, #companion, etc.)
   useEffect(() => {
@@ -176,6 +178,7 @@ export default function App() {
   return (
     <AppCtx.Provider value={ctx}>
       <Sakura />
+      <ModerationWarningNotice />
       <div className="h-full md:pl-60">
         <div className="mx-auto flex h-full max-w-xl flex-col md:max-w-5xl">
           <main className="min-h-0 flex-1 overflow-y-auto px-5 pb-32 pt-[calc(1.5rem+env(safe-area-inset-top))] md:px-8 md:pb-10 md:pt-8">

@@ -1,3 +1,5 @@
+import { isSexualChatRequest } from '../../src/lib/otomo/moderationPolicy.ts'
+
 /**
  * Otomo Lightweight Edge API Gateway (Cloudflare Workers Free Tier)
  *
@@ -101,6 +103,13 @@ async function handleAiChat(request: Request, env: Env, cors: Record<string, str
 
   if (!Array.isArray(payload.messages) || !payload.messages.every(isChatMessage)) {
     return Response.json({ detail: 'Chat messages are invalid.' }, { status: 400, headers: cors })
+  }
+  const latestUserMessage = payload.messages.filter(isChatMessage).filter(message => message.role === 'user').at(-1)
+  if (latestUserMessage && isSexualChatRequest(latestUserMessage.content)) {
+    return Response.json(
+      { detail: 'Otomo cannot engage in sexual chat, erotic roleplay, or sexually explicit content.' },
+      { status: 422, headers: cors }
+    )
   }
   const messages = payload.messages.slice(-20).map(message => ({
     role: message.role,

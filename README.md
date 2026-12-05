@@ -70,7 +70,7 @@ Deployed on Vercel. Set `VITE_SITE_URL` to match your production domain. Configu
 
 ## Database Migrations (Supabase)
 
-To enable cloud synchronization for v3, run the SQL migrations in order in your Supabase SQL Editor:
+For a new Supabase project, run the SQL migrations in order in your Supabase SQL Editor:
 
 1. `supabase/migrations/0001_tasks.sql` — Tasks table, triggers, and Row Level Security.
 2. `supabase/migrations/0002_task_reminders.sql` — Task reminder minutes support.
@@ -78,6 +78,12 @@ To enable cloud synchronization for v3, run the SQL migrations in order in your 
 4. `supabase/migrations/0004_events.sql` — Personal events table with versioning and soft-delete sync.
 5. `supabase/migrations/0005_profiles_fix.sql` — Backfills and keeps user profiles in sync.
 6. `supabase/migrations/0006_otomo_chan_and_feedback.sql` — Otomo configuration, knowledge, feedback, private attachments, and admin roles.
+7. `supabase/migrations/0007_otomo_ai_ecosystem.sql` — Otomo memories and AI ecosystem data.
+8. `supabase/migrations/0008_otomo_moderation.sql` — Admin-only sexual-chat reports, in-app warnings, and 90-day report retention (requires Supabase `pg_cron`).
+
+For an existing installation with migrations `0001`–`0007` already applied, apply only `0008_otomo_moderation.sql`.
+
+Otomo can read the signed-in student's own app data and search their past chats when asked. Direct task and personal-event commands only change that student's records; ambiguous matches are not changed. Sexual-chat requests are refused before online inference. Signed-in reports are visible to administrators only for 90 days; guests are still blocked but cannot be attributed to an account. Administrators review reports in Developer Studio and issue warnings manually.
 
 ---
 

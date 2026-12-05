@@ -33,6 +33,16 @@ That is application-owner deployment configuration, not a per-student setting. D
 
 If the Worker has not been deployed/configured, chat still opens and uses the offline helper; the app cannot provide hosted AI until the owner completes these one-time hosting steps.
 
+## Student data, actions, and moderation
+
+Otomo can use the signed-in student's own profile, schedule, tasks, personal events, approved memories, and (when asked) matching messages from that student's prior Otomo chats. The app does not add the stored student ID code or account token to model context; text the student types and that student's app-data context are sent to the configured gateway for inference.
+
+Direct changes are limited to explicit, supported requests and only affect the current student's tasks or personal events. For example: “Add a task to review Chapter 4”, “mark task Lab report as done”, “set due date for task Lab report to 2026-03-15 at 17:00”, or “add event Study group on 2026-03-15 from 14:00 to 15:30”. Arabic task, status, due-date, and event commands are supported too. Ambiguous duplicate-title matches are left unchanged and reported back for clarification.
+
+Sexual chat and erotic roleplay are refused before inference by both the app and Worker. Factual health, biology, policy, and support questions are allowed. A signed-in user's flagged message is submitted to Supabase for administrator-only review and is scheduled for deletion after 90 days. Guest requests are blocked but cannot be attributed or reported. Administrators can dismiss reports or send an in-app warning manually from Developer Studio.
+
+For an existing database, apply `supabase/migrations/0008_otomo_moderation.sql` in the Supabase SQL Editor after `0001`–`0007`. The migration requires the Supabase `pg_cron` extension for scheduled deletion; check the migration result in Supabase before relying on report retention. After deploying code changes to the gateway, redeploy it from the `gateway/` directory with `npx wrangler deploy`, then redeploy the Vercel frontend with `VITE_OTOMO_API_URL` and the Supabase public URL/anon key configured.
+
 ## Timetable and offline app data
 
-FoE1 remains in `public/data.json`; BAS1 is in `public/data-bas-l1.json`. The PWA caches both small timetable files and keeps the selected schedule in local storage so the timetable and offline helper remain available without a connection.
+FoE1 remains in `public/data.json`; BAS1 and CSIT1 are in their faculty-specific timetable files. The PWA caches the timetable files and keeps the selected schedule in local storage so timetables and offline helper features remain available without a connection.

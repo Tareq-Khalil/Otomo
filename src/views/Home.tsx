@@ -1,5 +1,5 @@
 import { motion, useMotionValue, useSpring, useTransform } from 'motion/react'
-import { ArrowUpRight } from 'lucide-react'
+import { ArrowUpRight, Atom, Cpu, Cog } from 'lucide-react'
 import { Head } from '@/components/Head'
 import { Ticket } from '@/components/Ticket'
 import { Tri } from '@/components/Tri'
@@ -11,6 +11,7 @@ import { useEvents } from '@/lib/events'
 import { useExams } from '@/lib/exams'
 import { useApp, useNow } from '@/lib/store'
 import { clock, dur, mins } from '@/lib/time'
+import { getFaculty } from '@/lib/faculties'
 import type { View } from '@/App'
 
 const greet = (h: number): [string, string, string] =>
@@ -39,6 +40,8 @@ export function Home({ go }: { go: (v: View) => void }) {
   const ry = useSpring(useTransform(mx, [-.5, .5], [-7, 7]), { stiffness: 200, damping: 20 })
 
   const displayUser = s.username ? `@${s.username}` : (s.name || 'friend')
+  const faculty = getFaculty(s.faculty || 'foe')
+  const FacultyIcon = faculty?.id === 'csit' ? Cpu : faculty?.id === 'bas' ? Atom : Cog
 
   return (
     <>
@@ -46,6 +49,12 @@ export function Home({ go }: { go: (v: View) => void }) {
         kicker={`${helloEn} · ${helloJp} · ${n.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' })}`}
         title={`${hello}, ${displayUser}.`}
       />
+      <div className="mb-5 inline-flex items-center gap-2 rounded-full border border-accent/20 bg-accent/5 px-3 py-1.5 text-accent">
+        <FacultyIcon size={14} aria-hidden />
+        <span className="font-mono text-[10px] font-semibold tracking-wider">
+          {faculty?.shortName ?? 'FoE'} · Group {s.group || 1} · Section {s.section || 1}
+        </span>
+      </div>
       <ProfileCompletion />
       <div className="md:grid md:grid-cols-2 md:items-start md:gap-8">
         <div>

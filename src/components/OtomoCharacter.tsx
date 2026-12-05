@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { motion, AnimatePresence, type TargetAndTransition } from 'motion/react'
+import { motion, AnimatePresence, useReducedMotion, type TargetAndTransition } from 'motion/react'
 import type { CharacterExpression } from '@/lib/types'
 import { BookOpen, Sparkles, Mic, HelpCircle, Brain } from 'lucide-react'
 
@@ -31,6 +31,7 @@ export function OtomoCharacter({
   onClick
 }: OtomoCharacterProps) {
   const [imgError, setImgError] = useState(false)
+  const reduceMotion = useReducedMotion()
 
   const sizeConfig = {
     sm: { container: 'w-20 h-24', badge: 'text-[9px] px-2 py-0.5', iconSize: 10 },
@@ -42,7 +43,9 @@ export function OtomoCharacter({
   const moodImages: Record<string, string> = {
     welcome: '/icons/otomo/welcome.png',
     idle: '/icons/otomo/welcome.png',
+    reading: '/icons/otomo/studying.png',
     happy: '/icons/otomo/happy.png',
+    creating: '/icons/otomo/studying.png',
     cheering: '/icons/otomo/cheering.png',
     studying: '/icons/otomo/studying.png',
     thinking: '/icons/otomo/studying.png',
@@ -59,7 +62,9 @@ export function OtomoCharacter({
   const badgeMeta: Record<string, { label: string; jp: string; Icon: React.ComponentType<{ size?: number; className?: string }> }> = {
     studying: { label: 'Studying', jp: '勉強中', Icon: BookOpen },
     resting: { label: 'Resting', jp: '休憩中', Icon: Sparkles },
+    reading: { label: 'Reading…', jp: '読書中', Icon: BookOpen },
     thinking: { label: 'Thinking…', jp: '思考中', Icon: Brain },
+    creating: { label: 'Working…', jp: '作業中', Icon: Sparkles },
     listening: { label: 'Listening…', jp: '聞いています', Icon: Mic },
     happy: { label: 'Delighted', jp: '嬉しい', Icon: Sparkles },
     confused: { label: 'Puzzled', jp: '疑問', Icon: HelpCircle },
@@ -76,43 +81,51 @@ export function OtomoCharacter({
   // Animation variants depending on mood
   const getMotionAnimation = (): TargetAndTransition => {
     if (!subtleAnimation) return {}
+    if (reduceMotion) return { transform: 'none', transition: { duration: 0.18, ease: 'easeOut' } }
     switch (mood) {
-      case 'studying':
-        // Gentle breathing and slight head tilt over a study notebook
+      case 'reading':
         return {
-          y: [0, -2, 0],
-          rotate: [0, -1, 0],
-          transition: { duration: 4.5, repeat: Infinity, ease: 'easeInOut' }
+          transform: ['translateY(0px) rotate(0deg)', 'translateY(-1px) rotate(-0.5deg)', 'translateY(0px) rotate(0deg)'],
+          transition: { duration: 2.4, repeat: Infinity, ease: [0.77, 0, 0.175, 1] }
+        }
+      case 'studying':
+        return {
+          transform: ['translateY(0px) rotate(0deg)', 'translateY(-1px) rotate(-0.5deg)', 'translateY(0px) rotate(0deg)'],
+          transition: { duration: 4.5, repeat: Infinity, ease: [0.77, 0, 0.175, 1] }
         }
       case 'thinking':
       case 'moody':
         return {
-          rotate: [0, 2, -1, 0],
-          y: [0, -3, 0],
-          transition: { duration: 3, repeat: Infinity, ease: 'easeInOut' }
+          transform: ['translateY(0px) rotate(0deg)', 'translateY(-2px) rotate(1deg)', 'translateY(0px) rotate(0deg)'],
+          transition: { duration: 3, repeat: Infinity, ease: [0.77, 0, 0.175, 1] }
         }
       case 'listening':
         return {
-          rotate: [-1, 2, -1],
-          transition: { duration: 2.5, repeat: Infinity, ease: 'easeInOut' }
+          transform: ['rotate(-0.5deg)', 'rotate(0.75deg)', 'rotate(-0.5deg)'],
+          transition: { duration: 2.5, repeat: Infinity, ease: [0.77, 0, 0.175, 1] }
+        }
+      case 'creating':
+        return {
+          transform: ['translateY(0px) scale(1)', 'translateY(-2px) scale(1.01)', 'translateY(0px) scale(1)'],
+          transition: { duration: 1.8, repeat: Infinity, ease: [0.77, 0, 0.175, 1] }
+        }
+      case 'explaining':
+        return {
+          transform: ['translateY(0px) rotate(0deg)', 'translateY(-1px) rotate(-0.5deg)', 'translateY(0px) rotate(0deg)'],
+          transition: { duration: 2.2, repeat: Infinity, ease: [0.77, 0, 0.175, 1] }
         }
       case 'happy':
         return {
-          y: [0, -5, 0],
-          scale: [1, 1.03, 1],
-          transition: { duration: 1.8, repeat: Infinity, ease: 'easeInOut' }
+          transform: ['translateY(0px) scale(1)', 'translateY(-3px) scale(1.015)', 'translateY(0px) scale(1)'],
+          transition: { duration: 0.45, ease: [0.23, 1, 0.32, 1] }
         }
       case 'confused':
         return {
-          rotate: [0, 4, 0],
-          transition: { duration: 2.2, repeat: Infinity, ease: 'easeInOut' }
+          transform: ['rotate(0deg)', 'rotate(1.5deg)', 'rotate(0deg)'],
+          transition: { duration: 2.2, repeat: Infinity, ease: [0.77, 0, 0.175, 1] }
         }
       default:
-        // Soft idle floating
-        return {
-          y: [0, -3, 0],
-          transition: { duration: 3.8, repeat: Infinity, ease: 'easeInOut' }
-        }
+        return { transform: 'none' }
     }
   }
 
@@ -131,9 +144,9 @@ export function OtomoCharacter({
           <div className="relative">
             <motion.img
               key={activeImageSrc}
-              initial={{ opacity: 0, scale: 0.96, y: 4 }}
-              animate={{ opacity: 1, scale: 1, y: 0 }}
-              transition={{ duration: 0.32, ease: [0.16, 1, 0.3, 1] }}
+              initial={{ opacity: 0, transform: 'translateY(4px) scale(0.96)' }}
+              animate={{ opacity: 1, transform: 'translateY(0px) scale(1)' }}
+              transition={{ duration: 0.22, ease: [0.23, 1, 0.32, 1] }}
               className={`${sizeConfig.container} object-contain drop-shadow-[0_8px_16px_rgba(217,15,32,0.12)]`}
               src={activeImageSrc}
               alt=""
@@ -143,10 +156,10 @@ export function OtomoCharacter({
 
             {/* Subtle state indicator overlay */}
             <AnimatePresence>
-              {mood === 'studying' && (
+              {(mood === 'studying' || mood === 'reading') && (
                 <motion.div
-                  initial={{ opacity: 0, scale: 0.8 }}
-                  animate={{ opacity: 1, scale: 1 }}
+                  initial={{ opacity: 0, transform: 'scale(0.92)' }}
+                  animate={{ opacity: 1, transform: 'scale(1)' }}
                   exit={{ opacity: 0 }}
                   className="absolute -bottom-1 -right-1 flex h-6 w-6 items-center justify-center rounded-full bg-accent text-white shadow-sm border border-surface"
                   title="Studying with you"
@@ -154,24 +167,24 @@ export function OtomoCharacter({
                   <BookOpen size={12} />
                 </motion.div>
               )}
-              {mood === 'listening' && (
+              {(mood === 'listening' || mood === 'creating') && (
                 <motion.div
-                  initial={{ opacity: 0, scale: 0.8 }}
-                  animate={{ opacity: 1, scale: 1 }}
+                  initial={{ opacity: 0, transform: 'scale(0.92)' }}
+                  animate={{ opacity: 1, transform: 'scale(1)' }}
                   exit={{ opacity: 0 }}
-                  className="absolute -top-1 -right-1 flex h-6 w-6 items-center justify-center rounded-full bg-sakura text-white shadow-sm animate-pulse border border-surface"
+                  className="absolute -top-1 -right-1 flex h-6 w-6 items-center justify-center rounded-full bg-sakura text-white shadow-sm border border-surface"
                 >
-                  <Mic size={12} />
+                  {mood === 'listening' ? <Mic size={12} /> : <Sparkles size={12} />}
                 </motion.div>
               )}
-              {mood === 'thinking' && (
+              {(mood === 'thinking' || mood === 'explaining') && (
                 <motion.div
-                  initial={{ opacity: 0, scale: 0.8 }}
-                  animate={{ opacity: 1, scale: 1 }}
+                  initial={{ opacity: 0, transform: 'scale(0.92)' }}
+                  animate={{ opacity: 1, transform: 'scale(1)' }}
                   exit={{ opacity: 0 }}
                   className="absolute -top-1 -right-1 flex h-6 w-6 items-center justify-center rounded-full bg-ink text-surface shadow-sm border border-line"
                 >
-                  <Brain size={12} className="animate-pulse" />
+                  {mood === 'thinking' ? <Brain size={12} /> : <Sparkles size={12} />}
                 </motion.div>
               )}
             </AnimatePresence>

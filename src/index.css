@@ -6,6 +6,8 @@
 
 :root { --bg:#faf7f5; --surface:#ffffff; --ink:#0b0b0c; --mute:#6c6a6a; --line:#e6dfdb; --accent:#d90f20; --gold:#c4121f; --sakura:#e11d48; color-scheme: light; }
 [data-theme='dark'] { --bg:#0a0a0b; --surface:#141416; --ink:#f5f1ee; --mute:#9b9797; --line:#2b2a2c; --accent:#ef2b3c; --gold:#ff5566; --sakura:#ff4d6a; color-scheme: dark; }
+[data-faculty='bas'], [data-theme='dark'][data-faculty='bas'] { --accent:#0b655b; --gold:#875407; --sakura:#a9492c; }
+[data-faculty='csit'], [data-theme='dark'][data-faculty='csit'] { --accent:#344b8b; --gold:#755b0b; --sakura:#574b8e; }
 
 @theme inline {
   --color-bg: var(--bg); --color-surface: var(--surface); --color-ink: var(--ink);
@@ -37,10 +39,12 @@ button:focus-visible, select:focus-visible, input:focus-visible, a:focus-visible
 .tone { position: absolute; inset: 0; pointer-events: none; opacity: .4; background-image: radial-gradient(var(--sakura) 1px, transparent 1.5px); background-size: 7px 7px; -webkit-mask-image: linear-gradient(135deg, #000, transparent 55%); mask-image: linear-gradient(135deg, #000, transparent 55%); }
 .rays { position: absolute; inset: -80%; pointer-events: none; background: repeating-conic-gradient(color-mix(in srgb, var(--accent) 20%, transparent) 0 3deg, transparent 3deg 9deg); -webkit-mask-image: radial-gradient(circle, transparent 15%, #000 70%); mask-image: radial-gradient(circle, transparent 15%, #000 70%); animation: spin 50s linear infinite; }
 .brush { display: block; height: .4rem; width: 5.5rem; margin-top: .7rem; border-radius: 2px; transform: skewX(-24deg); background: linear-gradient(90deg, var(--accent), var(--sakura)); }
+@keyframes otomo-state-pulse { 50% { opacity: .45; } }
 .live-dot { display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: #fff; animation: pulse 1.2s ease-in-out infinite; }
+.otomo-state-pip { animation: otomo-state-pulse 1.2s ease-in-out infinite; }
 @keyframes spin { to { transform: rotate(360deg); } }
 @keyframes pulse { 50% { opacity: .25; transform: scale(1.6); } }
 @keyframes float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-4px); } }
 .anime-float { animation: float 3s ease-in-out infinite; }
 .manga-glow { box-shadow: 0 0 15px -3px var(--accent); }
-@media (prefers-reduced-motion: reduce) { .rays, .live-dot, .anime-float { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .rays, .live-dot, .anime-float, .otomo-state-pip { animation: none; } }

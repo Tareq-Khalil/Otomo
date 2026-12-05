@@ -68,12 +68,20 @@ export const DEFAULT_MEMORY_RULES: MemoryRulesConfig = {
   retentionPolicy: 'consolidate'
 }
 
+const TOOL_SCHEMA_VERSION = 3
 export const DEFAULT_TOOLS: ToolsConfig = {
+  schemaVersion: TOOL_SCHEMA_VERSION,
   enabledTools: [
     'lookup_schedule',
     'lookup_tasks',
+    'lookup_events',
+    'lookup_profile',
+    'search_conversations',
     'lookup_exams',
     'create_task',
+    'updateTask',
+    'create_event',
+    'update_event',
     'query_knowledge',
     'focus_timer_status'
   ]
@@ -98,6 +106,25 @@ const CACHE_KEY = 'otomo_published_config'
 let activeConfig: OtomoConfiguration = { ...DEFAULT_CONFIG }
 let previewConfig: OtomoConfiguration | null = null
 const listeners = new Set<() => void>()
+const TOOL_SCHEMA_ADDITIONS = ['lookup_events', 'lookup_profile', 'create_event', 'update_event', 'search_conversations']
+
+function normalizeConfiguration(config: OtomoConfiguration): OtomoConfiguration {
+  const tools = config.tools ?? DEFAULT_TOOLS
+  const enabledTools = Array.isArray(tools.enabledTools) ? tools.enabledTools : DEFAULT_TOOLS.enabledTools
+  if ((tools.schemaVersion ?? 1) >= TOOL_SCHEMA_VERSION) {
+    return { ...DEFAULT_CONFIG, ...config, tools: { ...DEFAULT_TOOLS, ...tools, enabledTools } }
+  }
+  return {
+    ...DEFAULT_CONFIG,
+    ...config,
+    tools: {
+      ...DEFAULT_TOOLS,
+      ...tools,
+      schemaVersion: TOOL_SCHEMA_VERSION,
+      enabledTools: [...new Set([...enabledTools, ...TOOL_SCHEMA_ADDITIONS])],
+    },
+  }
+}
 
 export function getConfig(): OtomoConfiguration {
   return previewConfig ?? activeConfig
@@ -179,7 +206,8 @@ export function initConfig(): Promise<OtomoConfiguration> {
       // 1. Try cached version first (instant startup)
       const cached = await getCached()
       if (cached) {
-        activeConfig = { ...DEFAULT_CONFIG, ...cached }
+        activeConfig = normalizeConfiguration(cached)
+        if (cached.tools?.schemaVersion !== activeConfig.tools.schemaVersion) await setCached(activeConfig)
         notify()
       }
 
@@ -187,8 +215,8 @@ export function initConfig(): Promise<OtomoConfiguration> {
       if (typeof navigator !== 'undefined' && navigator.onLine) {
         const remote = await fetchPublishedConfig()
         if (remote && remote.version > activeConfig.version) {
-          activeConfig = remote
-          await setCached(remote)
+          activeConfig = normalizeConfiguration(remote)
+          await setCached(activeConfig)
           notify()
         }
       }

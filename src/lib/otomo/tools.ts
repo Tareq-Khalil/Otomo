@@ -12,11 +12,13 @@ import {
   listTasks as idbListTasks,
   updateTask as idbUpdateTask,
 } from '@/lib/tasks'
-import { listEvents as idbListEvents } from '@/lib/events'
+import { createEvent as idbCreateEvent, listEvents as idbListEvents, updateEvent as idbUpdateEvent } from '@/lib/events'
 import { eventsOn, forSection, info } from '@/lib/schedule'
 import { getRoomForCode, isMidtermWeek, type ExamData } from '@/lib/exams'
 import { addDays, iso } from '@/lib/time'
 import { proposeMemory } from './memory'
+import { searchConversations } from './conversations'
+import { isValidDate } from './actionParser'
 
 export interface ToolDefinition {
   name: string
@@ -98,7 +100,7 @@ const lookupSchedule: ToolDefinition = {
   async execute(args, ctx) {
     const { data, state } = ctx
     const [dbEvents, examData] = await Promise.all([
-      idbListEvents().catch(() => []),
+      idbListEvents(),
       loadExamDataForState(state),
     ])
 
@@ -202,9 +204,13 @@ const lookupTasks: ToolDefinition = {
           tasks: filtered.slice(0, 20).map(t => ({
             id: t.id,
             title: t.title,
+            notes: t.notes,
             status: t.status,
             priority: t.priority,
             dueDate: t.dueDate,
+            dueTime: t.dueTime,
+            startDate: t.startDate,
+            startTime: t.startTime,
             category: t.category,
           })),
         },
@@ -214,6 +220,72 @@ const lookupTasks: ToolDefinition = {
         success: false,
         error: `Could not access tasks: ${error instanceof Error ? error.message : 'Unknown error'}`,
       }
+    }
+  },
+}
+
+const lookupEvents: ToolDefinition = {
+  name: 'lookup_events',
+  description: "Read the current student's personal events from their own Otomo account.",
+  parameters: {},
+  async execute() {
+    try {
+      const events = await idbListEvents()
+      return {
+        success: true,
+        data: events
+          .filter(event => !event.deletedAt)
+          .sort((a, b) => a.date.localeCompare(b.date) || a.startTime.localeCompare(b.startTime))
+          .slice(0, 50)
+          .map(({ id, title, date, startTime, endTime }) => ({ id, title, date, startTime, endTime })),
+      }
+    } catch (error) {
+      return { success: false, error: `Could not access personal events: ${error instanceof Error ? error.message : 'Unknown error'}` }
+    }
+  },
+}
+
+const lookupProfile: ToolDefinition = {
+  name: 'lookup_profile',
+  description: 'Read the current student’s own profile and academic section, excluding private student ID codes.',
+  parameters: {},
+  async execute(_args, ctx) {
+    const { state } = ctx
+    return {
+      success: true,
+      data: {
+        name: state.name,
+        username: state.username,
+        faculty: state.faculty,
+        level: state.level,
+        group: state.group,
+        section: state.section,
+        language: state.lang,
+      },
+    }
+  },
+}
+
+const searchConversationHistory: ToolDefinition = {
+  name: 'search_conversations',
+  description: 'Search only the current student’s own past Otomo conversations for requested details.',
+  parameters: {
+    query: { type: 'string', description: 'A distinctive topic or phrase from the past conversation', required: true },
+  },
+  async execute(args, ctx) {
+    const query = typeof args.query === 'string' ? args.query.trim().slice(0, 100) : ''
+    if (query.length < 2) return { success: false, error: 'Enter at least two characters to search your chat history.' }
+    const results = await searchConversations(ctx.owner, query)
+    return {
+      success: true,
+      data: results.slice(0, 10).map(({ conversation, matchingMessages }) => ({
+        title: conversation.title,
+        updatedAt: new Date(conversation.updatedAt).toISOString(),
+        messages: matchingMessages.map(message => ({
+          role: message.role,
+          content: message.content.slice(0, 600),
+        })),
+      })),
     }
   },
 }
@@ -247,6 +319,60 @@ const createTaskTool: ToolDefinition = {
       success: true,
       data: { id: created.id, title: created.title, dueDate: created.dueDate, priority: created.priority },
     }
+  },
+}
+
+const createEventTool: ToolDefinition = {
+  name: 'create_event',
+  description: 'Create a personal calendar event for the current student.',
+  requiresConfirmation: true,
+  parameters: {
+    title: { type: 'string', description: 'Event title', required: true },
+    date: { type: 'string', description: 'Date in YYYY-MM-DD format', required: true },
+    startTime: { type: 'string', description: 'Start time in HH:MM format', required: true },
+    endTime: { type: 'string', description: 'End time in HH:MM format', required: true },
+  },
+  async execute(args) {
+    const title = typeof args.title === 'string' ? args.title.trim() : ''
+    const date = typeof args.date === 'string' ? args.date : ''
+    const startTime = typeof args.startTime === 'string' ? args.startTime : ''
+    const endTime = typeof args.endTime === 'string' ? args.endTime : ''
+    if (!title || !isValidDate(date) || !/^([01]\d|2[0-3]):[0-5]\d$/.test(startTime) || !/^([01]\d|2[0-3]):[0-5]\d$/.test(endTime) || startTime >= endTime) {
+      return { success: false, error: 'Provide a title, valid date, and an end time later than the start time.' }
+    }
+    const event = await idbCreateEvent({ title, date, startTime, endTime })
+    return { success: true, data: { id: event.id, title: event.title, date, startTime, endTime } }
+  },
+}
+
+const updateEventTool: ToolDefinition = {
+  name: 'update_event',
+  description: 'Edit the date and time of one of the current student’s personal events.',
+  requiresConfirmation: true,
+  parameters: {
+    eventId: { type: 'string', description: 'ID of the event to update', required: true },
+    date: { type: 'string', description: 'Date in YYYY-MM-DD format' },
+    startTime: { type: 'string', description: 'Start time in HH:MM format' },
+    endTime: { type: 'string', description: 'End time in HH:MM format' },
+  },
+  async execute(args) {
+    const eventId = typeof args.eventId === 'string' ? args.eventId.trim() : ''
+    const date = typeof args.date === 'string' ? args.date : undefined
+    const startTime = typeof args.startTime === 'string' ? args.startTime : undefined
+    const endTime = typeof args.endTime === 'string' ? args.endTime : undefined
+    if (!eventId || (!date && !startTime && !endTime)) {
+      return { success: false, error: 'Provide an event ID and at least one valid field to update.' }
+    }
+    if (date && !isValidDate(date)) return { success: false, error: 'Provide a real date in YYYY-MM-DD format.' }
+    if (startTime && !/^([01]\d|2[0-3]):[0-5]\d$/.test(startTime)) return { success: false, error: 'Provide a valid start time in HH:MM format.' }
+    if (endTime && !/^([01]\d|2[0-3]):[0-5]\d$/.test(endTime)) return { success: false, error: 'Provide a valid end time in HH:MM format.' }
+    const event = (await idbListEvents()).find(item => item.id === eventId && !item.deletedAt)
+    if (!event) return { success: false, error: 'That personal event could not be found.' }
+    const nextStart = startTime ?? event.startTime
+    const nextEnd = endTime ?? event.endTime
+    if (nextStart >= nextEnd) return { success: false, error: 'The event end time must be later than its start time.' }
+    await idbUpdateEvent(eventId, { ...(date ? { date } : {}), ...(startTime ? { startTime } : {}), ...(endTime ? { endTime } : {}) })
+    return { success: true, data: { eventId, date: date ?? event.date, startTime: nextStart, endTime: nextEnd } }
   },
 }
 
@@ -465,8 +591,13 @@ function registerAlias(alias: string, target: ToolDefinition) {
 
 registerTool(lookupSchedule)
 registerTool(lookupTasks)
+registerTool(lookupEvents)
+registerTool(lookupProfile)
+registerTool(searchConversationHistory)
 registerTool(createTaskTool)
 registerTool(updateTaskTool)
+registerTool(createEventTool)
+registerTool(updateEventTool)
 registerTool(getCoursesTool)
 registerTool(createStudySessionTool)
 registerTool(lookupExams)
@@ -535,7 +666,7 @@ export async function executeTool(
  * Builds a concise, accurate real-time snapshot of the student's Otomo state
  * so the model can answer schedule/task/exam/focus questions truthfully.
  */
-export async function buildLiveAppContext(ctx: ToolContext, enabledTools: string[]): Promise<string> {
+export async function buildLiveAppContext(ctx: ToolContext, enabledTools: string[], userMessage = ''): Promise<string> {
   const parts: string[] = []
   const enabled = new Set(enabledTools)
 
@@ -551,21 +682,74 @@ export async function buildLiveAppContext(ctx: ToolContext, enabledTools: string
       } else {
         parts.push(`Today's schedule (${d.day}): No classes, exams, or personal events scheduled.`)
       }
+    } else {
+      parts.push(`Today's schedule could not be read: ${res.error || 'unknown error'}.`)
     }
   }
 
   if (enabled.has('lookup_tasks') || enabled.has('getTasks')) {
-    const res = await executeTool('lookup_tasks', { status: 'todo' }, ctx)
+    const res = await executeTool('lookup_tasks', { status: 'all' }, ctx)
     if (res.success && res.data) {
-      const d = res.data as { count: number; tasks: { title: string; priority: string; dueDate: string | null }[] }
+      const d = res.data as { count: number; tasks: { title: string; status: string; priority: string; dueDate: string | null; dueTime: string | null; notes: string }[] }
       if (d.count > 0) {
         parts.push(
-          `Open tasks (${d.count}):\n` +
-            d.tasks.slice(0, 8).map(t => `- ${t.title} [${t.priority}${t.dueDate ? `, due ${t.dueDate}` : ''}]`).join('\n')
+          `Student-owned tasks (${d.count}, up to 20 shown):\n` +
+            d.tasks.map(t => `- ${t.title} [${t.status}, ${t.priority}${t.dueDate ? `, due ${t.dueDate}${t.dueTime ? ` ${t.dueTime}` : ''}` : ''}]${t.notes ? ` — ${t.notes}` : ''}`).join('\n')
         )
       } else {
-        parts.push('Open tasks: None.')
+        parts.push('Student-owned tasks: None.')
       }
+    } else {
+      parts.push(`Student-owned tasks could not be read: ${res.error || 'unknown error'}.`)
+    }
+  }
+
+  if (enabled.has('lookup_events')) {
+    const res = await executeTool('lookup_events', {}, ctx)
+    if (res.success && res.data) {
+      const events = res.data as { title: string; date: string; startTime: string; endTime: string }[]
+      parts.push(
+        events.length
+          ? `Student-owned personal events (${events.length}, up to 50 shown):\n${events.map(e => `- ${e.title} on ${e.date}, ${e.startTime}–${e.endTime}`).join('\n')}`
+          : 'Student-owned personal events: None.'
+      )
+    } else {
+      parts.push(`Student-owned personal events could not be read: ${res.error || 'unknown error'}.`)
+    }
+  }
+
+  const asksAboutHistory =
+    /\b(?:previous|earlier|last time|past conversation|chat history|what did (?:we|i) (?:discuss|say)|what did you say|remember when|i told you before)\b/i.test(userMessage) ||
+    /(?:ماذا\s+(?:ناقشنا|قلت)|ما\s+الذي\s+ناقشناه|تحدثنا\s+سابقا|ناقشنا\s+سابقا|محادثة\s+سابقة|المحادثات\s+السابقة|(?:أخبرتك|اخبرتك)\s+سابقا)/u.test(userMessage)
+  if (enabled.has('search_conversations') && asksAboutHistory) {
+    const stopWords = new Set([
+      'what', 'did', 'we', 'you', 'say', 'discuss', 'about', 'earlier', 'before', 'last', 'time', 'previous', 'conversation', 'chat', 'history', 'remember', 'when', 'told', 'me', 'i',
+      'ماذا', 'ناقشنا', 'قلت', 'ما', 'الذي', 'ناقشناه', 'تحدثنا', 'سابقا', 'محادثة', 'سابقة', 'المحادثات', 'السابقة', 'أخبرتك', 'اخبرتك', 'عن',
+    ])
+    const terms = userMessage.match(/[\p{L}\d]{3,}/gu)?.filter(term => !stopWords.has(term.toLowerCase())) ?? []
+    const matches = new Map<string, { title: string; updatedAt: string; role: string; content: string }>()
+    const historyErrors: string[] = []
+    for (const term of terms.slice(-4)) {
+      const result = await executeTool('search_conversations', { query: term }, ctx)
+      if (!result.success) {
+        historyErrors.push(result.error || 'unknown error')
+        continue
+      }
+      if (!Array.isArray(result.data)) continue
+      for (const conversation of result.data as { title: string; updatedAt: string; messages: { role: string; content: string }[] }[]) {
+        for (const message of conversation.messages) {
+          const key = `${conversation.title}:${message.role}:${message.content}`
+          matches.set(key, { title: conversation.title, updatedAt: conversation.updatedAt, ...message })
+        }
+      }
+    }
+    const history = [...matches.values()].slice(0, 8)
+    if (history.length) {
+      parts.push(`Relevant messages from this student's own past Otomo conversations:\n${history.map(m => `- [${m.title}, ${m.role}] ${m.content}`).join('\n')}`)
+    } else if (historyErrors.length) {
+      parts.push(`Past conversation search failed: ${historyErrors[0]}.`)
+    } else {
+      parts.push('No matching messages were found in this student’s past Otomo conversations.')
     }
   }
 
@@ -578,7 +762,13 @@ export async function buildLiveAppContext(ctx: ToolContext, enabledTools: string
           'Upcoming exams:\n' +
             d.exams.slice(0, 5).map(e => `- ${e.courseCode} on ${e.date}${e.room ? ` (Room ${e.room})` : ''}`).join('\n')
         )
+      } else {
+        parts.push(typeof (res.data as { message?: unknown }).message === 'string'
+          ? `Exam data: ${(res.data as { message: string }).message}`
+          : 'No upcoming exam information is available.')
       }
+    } else {
+      parts.push(`Upcoming exams could not be read: ${res.error || 'unknown error'}.`)
     }
   }
 
@@ -591,6 +781,8 @@ export async function buildLiveAppContext(ctx: ToolContext, enabledTools: string
           ? 'Focus timer: Idle.'
           : `Focus timer: ${d.status} (${d.subject || 'General'}), ${d.remainingMinutes ?? 0} min left${d.paused ? ' (paused)' : ''}.`
       )
+    } else {
+      parts.push(`Focus timer status could not be read: ${res.error || 'unknown error'}.`)
     }
   }
 

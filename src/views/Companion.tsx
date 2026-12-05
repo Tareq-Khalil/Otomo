@@ -52,6 +52,8 @@ import {
   switchPersonalityMode
 } from '@/lib/otomo/personality'
 import { buildLiveAppContext } from '@/lib/otomo/tools'
+import { executeDirectAction, parseDirectActionRequest } from '@/lib/otomo/actions'
+import { isSexualChatRequest, reportSexualChat } from '@/lib/otomo/moderation'
 import {
   listActiveMemories,
   listPendingMemories,
@@ -225,18 +227,63 @@ export function Companion() {
 
     // Set thinking state
     setIsGenerating(true)
-    setCurrentMood('thinking')
+    setCurrentMood('reading')
     setStreamingText('')
 
     try {
+      if (isSexualChatRequest(messageContent)) {
+        setCurrentMood('explaining')
+        let reportResult: string
+        try {
+          const report = await reportSexualChat(messageContent)
+          reportResult = report.stored
+            ? ' This interaction was submitted for administrator review.'
+            : ' I could not submit a report because this conversation is not signed in.'
+        } catch (error) {
+          console.error('Could not submit an Otomo safety report:', error)
+          reportResult = ' I blocked the request, but could not submit a report for review. Please try again later.'
+        }
+        const refusal = `I can’t engage in sexual chat, erotic roleplay, or sexually explicit content. I can still help with academic, health, or other respectful topics.${reportResult}`
+        const assistantMsg = await addMessage(activeConvId, 'assistant', refusal, 'explaining')
+        setMessages(prev => [...prev, assistantMsg])
+        setCurrentMood('idle')
+        return
+      }
+
       // Gather context
       const cfg = await initConfig()
+      const directAction = parseDirectActionRequest(messageContent)
+      if (directAction) {
+        const requiredTool = directAction.type === 'create_task'
+          ? 'create_task'
+          : directAction.type === 'create_event'
+            ? 'create_event'
+            : directAction.type === 'update_event'
+              ? 'update_event'
+              : 'updateTask'
+        if (!cfg.tools.enabledTools.includes(requiredTool)) {
+          const disabledMessage = `I understood the requested change, but ${requiredTool} is currently disabled in Otomo’s Capabilities settings.`
+          const disabledMsg = await addMessage(activeConvId, 'assistant', disabledMessage, 'confused')
+          setMessages(prev => [...prev, disabledMsg])
+          setCurrentMood('confused')
+          return
+        }
+        setCurrentMood('creating')
+        const actionLanguage = /[\u0600-\u06FF]/.test(messageContent) ? 'ar' : 'en'
+        const actionResult = await executeDirectAction(directAction, actionLanguage)
+        const expression: CharacterExpression = actionResult.changed ? 'happy' : 'confused'
+        const assistantMsg = await addMessage(activeConvId, 'assistant', actionResult.content, expression)
+        setMessages(prev => [...prev, assistantMsg])
+        setCurrentMood(expression)
+        return
+      }
       const currentProfile = getActivePersonality(owner)
       const [memories, liveCtx] = await Promise.all([
         listActiveMemories(owner),
-        buildLiveAppContext({ state: s, data, owner }, cfg.tools.enabledTools).catch(() => '')
+        buildLiveAppContext({ state: s, data, owner }, cfg.tools.enabledTools, messageContent)
       ])
       const systemPrompt = buildSystemPrompt(s, memories, { profile: currentProfile }, liveCtx)
+      setCurrentMood('thinking')
 
       const historyForInference = [...messages, userMsg].map(m => ({
         role: m.role as 'user' | 'assistant' | 'system',
@@ -678,8 +725,10 @@ export function Companion() {
             <div className="flex items-center gap-3">
               <OtomoCharacter mood="thinking" size="sm" showBadge={false} />
               <div className="rounded-2xl border border-line bg-surface px-4 py-2 text-xs font-mono text-mute flex items-center gap-2">
-                <span className="h-2 w-2 rounded-full bg-accent animate-ping" />
-                Thinking through your question...
+                <span className="otomo-state-pip h-2 w-2 rounded-full bg-accent" />
+                {currentMood === 'reading' ? 'Reading your message...' :
+                 currentMood === 'creating' ? 'Making the change you asked for...' :
+                 'Thinking through your question...'}
               </div>
             </div>
           )}
@@ -699,8 +748,10 @@ export function Companion() {
             <h4 className="font-display text-sm font-semibold">Otomo-chan</h4>
             <p className="jp text-xs text-mute">お供ちゃん</p>
             <p className="mt-2 text-[11px] text-mute leading-snug">
-              {currentMood === 'thinking' ? 'Analyzing equations & notes...' :
+              {currentMood === 'reading' ? 'Reading your message...' :
+               currentMood === 'thinking' ? 'Thinking through your request...' :
                currentMood === 'listening' ? 'Listening closely...' :
+               currentMood === 'creating' ? 'Making the change you asked for...' :
                currentMood === 'explaining' ? 'Breaking down concept...' :
                currentMood === 'happy' ? 'Great progress!' :
                'Always ready by your side.'}

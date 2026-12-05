@@ -38,6 +38,12 @@ import {
   updateFeedbackStatus,
   checkAdminRole
 } from '@/lib/feedback'
+import {
+  listModerationReports,
+  sendModerationWarning,
+  updateModerationReport,
+  type ModerationReport
+} from '@/lib/otomo/moderation'
 import type {
   OtomoConfiguration,
   FeedbackSubmission,
@@ -63,6 +69,7 @@ type StudioTab =
   | 'tools'
   | 'versions'
   | 'feedback'
+  | 'moderation'
 
 export function Studio({ onBack }: StudioProps) {
   const { s } = useApp()
@@ -82,6 +89,12 @@ export function Studio({ onBack }: StudioProps) {
   const [adminReply, setAdminReply] = useState('')
   const [updatingStatus, setUpdatingStatus] = useState<FeedbackStatus>('in_progress')
   const [fbFilterStatus, setFbFilterStatus] = useState<string>('all')
+  const [moderationReports, setModerationReports] = useState<ModerationReport[]>([])
+  const [selectedReport, setSelectedReport] = useState<ModerationReport | null>(null)
+  const [warningDraft, setWarningDraft] = useState('Otomo-chan is for academic and respectful use. Please avoid sexual chat or roleplay.')
+  const [loadingReports, setLoadingReports] = useState(false)
+  const [savingReport, setSavingReport] = useState(false)
+  const [moderationError, setModerationError] = useState('')
 
   // Knowledge Documents (Local Mock / Supabase)
   const [knowledgeDocs, setKnowledgeDocs] = useState<KnowledgeDocument[]>([
@@ -133,6 +146,81 @@ export function Studio({ onBack }: StudioProps) {
       void loadFeedbacks()
     }
   }, [activeTab])
+
+  useEffect(() => {
+    if (activeTab === 'moderation') void loadModerationReports()
+  }, [activeTab])
+
+  const loadModerationReports = async () => {
+    setLoadingReports(true)
+    setModerationError('')
+    try {
+      const token = await getStudioToken()
+      if (!token) throw new Error('Your sign-in session has expired.')
+      setModerationReports(await listModerationReports(token))
+    } catch (error) {
+      console.error('Could not load Otomo moderation reports:', error)
+      setModerationError(error instanceof Error ? error.message : 'Could not load moderation reports.')
+    } finally {
+      setLoadingReports(false)
+    }
+  }
+
+  const handleSendWarning = async () => {
+    if (!selectedReport || !warningDraft.trim()) return
+    setSavingReport(true)
+    setModerationError('')
+    try {
+      const token = await getStudioToken()
+      if (!token) throw new Error('Your sign-in session has expired.')
+      await sendModerationWarning(token, selectedReport.id, warningDraft)
+      setSavedMessage('In-app warning sent to the student.')
+      setSelectedReport(null)
+      await loadModerationReports()
+      setTimeout(() => setSavedMessage(''), 3000)
+    } catch (error) {
+      console.error('Could not send Otomo warning:', error)
+      setModerationError(error instanceof Error ? error.message : 'Could not send the warning.')
+    } finally {
+      setSavingReport(false)
+    }
+  }
+
+  const handleDismissReport = async () => {
+    if (!selectedReport) return
+    setSavingReport(true)
+    setModerationError('')
+    try {
+      const token = await getStudioToken()
+      if (!token) throw new Error('Your sign-in session has expired.')
+      await updateModerationReport(token, selectedReport.id, 'dismissed')
+      setSelectedReport(null)
+      await loadModerationReports()
+    } catch (error) {
+      console.error('Could not dismiss moderation report:', error)
+      setModerationError(error instanceof Error ? error.message : 'Could not dismiss this report.')
+    } finally {
+      setSavingReport(false)
+    }
+  }
+
+  const handleMarkReportReviewed = async () => {
+    if (!selectedReport) return
+    setSavingReport(true)
+    setModerationError('')
+    try {
+      const token = await getStudioToken()
+      if (!token) throw new Error('Your sign-in session has expired.')
+      await updateModerationReport(token, selectedReport.id, 'reviewed')
+      setSelectedReport({ ...selectedReport, status: 'reviewed' })
+      await loadModerationReports()
+    } catch (error) {
+      console.error('Could not update moderation report status:', error)
+      setModerationError(error instanceof Error ? error.message : 'Could not mark this report reviewed.')
+    } finally {
+      setSavingReport(false)
+    }
+  }
 
   const loadFeedbacks = async () => {
     setLoadingFeedback(true)
@@ -283,7 +371,8 @@ export function Studio({ onBack }: StudioProps) {
     { id: 'memory', label: 'Memory', icon: Brain },
     { id: 'tools', label: 'Capabilities', icon: Wrench },
     { id: 'versions', label: 'Versions', icon: History },
-    { id: 'feedback', label: 'Feedback Desk', icon: MessageSquare }
+    { id: 'feedback', label: 'Feedback Desk', icon: MessageSquare },
+    { id: 'moderation', label: 'Moderation', icon: ShieldAlert }
   ]
 
   return (
@@ -685,7 +774,14 @@ export function Studio({ onBack }: StudioProps) {
           <div className="space-y-3">
             {[
               { id: 'lookup_schedule', name: 'Timetable Lookup', desc: 'Allows Otomo-chan to read student schedule and next class.' },
-              { id: 'lookup_tasks', name: 'Task Manager Query', desc: 'Allows Otomo-chan to inspect pending assignments and todo items.' },
+              { id: 'lookup_profile', name: 'Profile Lookup', desc: 'Allows Otomo-chan to read your name and academic group/section.' },
+              { id: 'search_conversations', name: 'Past Conversation Search', desc: 'Allows Otomo-chan to search your own chat history when you ask about past conversations.' },
+              { id: 'lookup_tasks', name: 'Task Manager Query', desc: 'Allows Otomo-chan to inspect your tasks, assignments, and deadlines.' },
+              { id: 'updateTask', name: 'Task Editing', desc: 'Allows direct requests to update task status, title, priority, or due date.' },
+              { id: 'create_task', name: 'Task Creation', desc: 'Allows direct requests to add tasks to your list.' },
+              { id: 'lookup_events', name: 'Personal Event Lookup', desc: 'Allows Otomo-chan to read your personal calendar events.' },
+              { id: 'create_event', name: 'Personal Event Creation', desc: 'Allows direct requests to add personal calendar events.' },
+              { id: 'update_event', name: 'Personal Event Editing', desc: 'Allows direct requests to reschedule personal calendar events.' },
               { id: 'focus_timer_status', name: 'Focus Timer Status', desc: 'Allows Otomo-chan to check remaining study session duration.' },
               { id: 'lookup_exams', name: 'Exam Calendar Query', desc: 'Allows Otomo-chan to read official midterm and final dates.' },
               { id: 'query_knowledge', name: 'University Knowledge Base', desc: 'Allows Otomo-chan to search university rules and syllabi.' }
@@ -704,7 +800,7 @@ export function Studio({ onBack }: StudioProps) {
                       const next = e.target.checked
                         ? [...config.tools.enabledTools, tool.id]
                         : config.tools.enabledTools.filter(t => t !== tool.id)
-                      setConfig({ ...config, tools: { enabledTools: next } })
+                      setConfig({ ...config, tools: { ...config.tools, enabledTools: next } })
                     }}
                     className="h-4 w-4 accent-accent rounded"
                   />
@@ -738,6 +834,111 @@ export function Studio({ onBack }: StudioProps) {
               <p className="label !text-[9px]">Published at {new Date(config.published_at).toLocaleString()}</p>
             )}
           </div>
+        </div>
+      )}
+
+      {activeTab === 'moderation' && (
+        <div className="rounded-3xl border border-line bg-surface p-6 space-y-5">
+          <div className="flex items-start justify-between gap-4">
+            <div>
+              <h3 className="font-display text-lg font-semibold">Otomo Safety Reports</h3>
+              <p className="mt-1 text-xs leading-relaxed text-mute">
+                Review sexual-chat reports. Report text is visible to administrators only and expires after 90 days.
+              </p>
+            </div>
+            <Button size="sm" variant="line" disabled={loadingReports || savingReport} onClick={() => void loadModerationReports()}>
+              Refresh
+            </Button>
+          </div>
+
+          {moderationError && (
+            <p role="alert" className="rounded-xl border border-red-500/20 bg-red-500/10 p-3 text-xs text-red-600">
+              {moderationError}
+            </p>
+          )}
+
+          {loadingReports ? (
+            <p className="py-8 text-center font-mono text-xs text-mute">Loading reports…</p>
+          ) : selectedReport ? (
+            <div className="space-y-4">
+              <button
+                type="button"
+                onClick={() => setSelectedReport(null)}
+                className="text-xs font-mono text-accent hover:underline"
+              >
+                ← Back to reports
+              </button>
+              <div className="rounded-2xl border border-line bg-bg p-4">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span className="label !text-accent">Sexual chat · {selectedReport.status}</span>
+                  <span className="font-mono text-[10px] text-mute">
+                    {new Date(selectedReport.created_at).toLocaleString()}
+                  </span>
+                </div>
+                <p className="mt-2 break-all font-mono text-[10px] text-mute">User ID: {selectedReport.user_id}</p>
+                <p className="mt-4 whitespace-pre-wrap break-words text-sm leading-relaxed text-ink">{selectedReport.content}</p>
+              </div>
+
+              {selectedReport.status !== 'dismissed' && selectedReport.status !== 'warned' && (
+                <div className="space-y-3 rounded-2xl border border-line bg-bg p-4">
+                  <label className="label block" htmlFor="moderation-warning">In-app warning</label>
+                  <textarea
+                    id="moderation-warning"
+                    rows={3}
+                    maxLength={500}
+                    value={warningDraft}
+                    onChange={event => setWarningDraft(event.target.value)}
+                    className="w-full resize-y rounded-xl border border-line bg-surface p-3 text-sm leading-relaxed focus:border-accent focus:outline-none"
+                  />
+                  <div className="flex flex-wrap justify-end gap-2">
+                    <Button
+                      variant="line"
+                      disabled={savingReport}
+                      onClick={() => void handleMarkReportReviewed()}
+                    >
+                      Mark reviewed
+                    </Button>
+                    <Button
+                      variant="line"
+                      disabled={savingReport}
+                      onClick={() => void handleDismissReport()}
+                    >
+                      Dismiss report
+                    </Button>
+                    <Button
+                      variant="accent"
+                      disabled={!warningDraft.trim() || savingReport}
+                      onClick={() => void handleSendWarning()}
+                    >
+                      <Send size={13} /> {savingReport ? 'Saving…' : 'Send warning'}
+                    </Button>
+                  </div>
+                </div>
+              )}
+            </div>
+          ) : moderationReports.length === 0 ? (
+            <p className="py-8 text-center font-mono text-xs text-mute">No unexpired moderation reports.</p>
+          ) : (
+            <div className="space-y-2.5">
+              {moderationReports.map(report => (
+                <button
+                  type="button"
+                  key={report.id}
+                  onClick={() => setSelectedReport(report)}
+                  className="flex w-full items-center justify-between gap-4 rounded-2xl border border-line bg-bg p-4 text-left transition-colors hover:border-accent"
+                >
+                  <span className="min-w-0">
+                    <span className="label !text-accent">Sexual chat · {report.status}</span>
+                    <span className="mt-1 block truncate text-xs text-ink">{report.content}</span>
+                    <span className="mt-1 block font-mono text-[10px] text-mute">
+                      User {report.user_id.slice(0, 8)} · {new Date(report.created_at).toLocaleString()}
+                    </span>
+                  </span>
+                  <Eye size={15} className="shrink-0 text-mute" />
+                </button>
+              ))}
+            </div>
+          )}
         </div>
       )}
 

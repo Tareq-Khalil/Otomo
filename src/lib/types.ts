@@ -35,7 +35,9 @@ export function isData(v: unknown): v is Data {
 // ─── Otomo-chan Character & Expressions ──────────────────────────────────────
 export type CharacterExpression =
   | 'idle'
+  | 'reading'
   | 'thinking'
+  | 'creating'
   | 'listening'
   | 'happy'
   | 'confused'
@@ -178,6 +180,7 @@ export interface MemoryRulesConfig {
 
 export interface ToolsConfig {
   enabledTools: string[]
+  schemaVersion?: number
 }
 
 export interface OtomoConfiguration {
