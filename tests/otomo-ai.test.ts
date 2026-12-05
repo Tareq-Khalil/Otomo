@@ -55,6 +55,19 @@ test('Otomo direct task and event requests parse only explicit supported changes
     startTime: '14:00',
     endTime: '15:30',
   })
+  assert.deepEqual(parseDirectActionRequest('Please add a study session Study group on 2026-03-15 from 14:00 to 15:30'), {
+    type: 'create_event',
+    title: 'Study group',
+    date: '2026-03-15',
+    startTime: '14:00',
+    endTime: '15:30',
+  })
+  assert.deepEqual(parseDirectActionRequest('Edit my schedule and add a session'), {
+    type: 'request_event_details',
+  })
+  assert.deepEqual(parseDirectActionRequest('Could you add a session Study group on Friday?'), {
+    type: 'request_event_details',
+  })
   assert.deepEqual(parseDirectActionRequest('أضف مهمة مراجعة الفصل'), {
     type: 'create_task',
     title: 'مراجعة الفصل',
@@ -76,6 +89,13 @@ test('Otomo direct task and event requests parse only explicit supported changes
     priority: 'high',
   })
   assert.deepEqual(parseDirectActionRequest('أضف حدث مجموعة الدراسة يوم 2026-03-15 من 14:00 إلى 15:30'), {
+    type: 'create_event',
+    title: 'مجموعة الدراسة',
+    date: '2026-03-15',
+    startTime: '14:00',
+    endTime: '15:30',
+  })
+  assert.deepEqual(parseDirectActionRequest('أضف جلسة مجموعة الدراسة يوم 2026-03-15 من 14:00 إلى 15:30'), {
     type: 'create_event',
     title: 'مجموعة الدراسة',
     date: '2026-03-15',

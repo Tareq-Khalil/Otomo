@@ -256,7 +256,7 @@ export function Companion() {
       if (directAction) {
         const requiredTool = directAction.type === 'create_task'
           ? 'create_task'
-          : directAction.type === 'create_event'
+          : directAction.type === 'create_event' || directAction.type === 'request_event_details'
             ? 'create_event'
             : directAction.type === 'update_event'
               ? 'update_event'
@@ -268,7 +268,7 @@ export function Companion() {
           setCurrentMood('confused')
           return
         }
-        setCurrentMood('creating')
+        setCurrentMood(directAction.type === 'request_event_details' ? 'confused' : 'creating')
         const actionLanguage = /[\u0600-\u06FF]/.test(messageContent) ? 'ar' : 'en'
         const actionResult = await executeDirectAction(directAction, actionLanguage)
         const expression: CharacterExpression = actionResult.changed ? 'happy' : 'confused'

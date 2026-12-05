@@ -23,6 +23,14 @@ export async function executeDirectAction(action: DirectAction, language: Action
     changed,
   })
 
+  if (action.type === 'request_event_details') {
+    return result(
+      'I haven’t changed your schedule yet. Send the session title, date (YYYY-MM-DD), and start/end times (HH:MM), for example: “Add session Study group on 2026-12-10 from 14:00 to 15:00.”',
+      'لم أضف الجلسة بعد. أرسل اسمها والتاريخ بصيغة YYYY-MM-DD ووقت البداية والنهاية بصيغة HH:MM، مثل: «أضف جلسة مراجعة يوم 2026-12-10 من 14:00 إلى 15:00».',
+      false
+    )
+  }
+
   if (action.type === 'create_task') {
     if (!action.title.trim()) return result('I couldn’t add that task because its title is empty.', 'لم أتمكن من إضافة المهمة لأن عنوانها فارغ.', false)
     if (action.title.length > 120) return result('Please shorten the task title to 120 characters or fewer.', 'اختصر عنوان المهمة إلى 120 حرفًا أو أقل.', false)

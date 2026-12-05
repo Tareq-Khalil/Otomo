@@ -1,6 +1,7 @@
 export type DirectAction =
   | { type: 'create_task'; title: string }
   | { type: 'create_event'; title: string; date: string; startTime: string; endTime: string }
+  | { type: 'request_event_details' }
   | { type: 'update_task_status'; label: string; status: 'todo' | 'doing' | 'done' }
   | { type: 'rename_task'; oldTitle: string; newTitle: string }
   | { type: 'update_task_due'; label: string; dueDate: string; dueTime?: string }
@@ -16,6 +17,9 @@ export const isValidDate = (value: string): boolean => {
 
 const requestPrefix = '(?:(?:please\\s+|(?:can|could|would) you (?:please\\s+)?)?)'
 const cleanLabel = (value: string): string => value.trim().replace(/[?؟]$/, '').trim()
+const eventNoun = '(?:event|session|meeting|appointment)'
+const eventModifier = '(?:(?:study|class|lab|review|revision)\\s+)?'
+const arabicEventIntent = /(?:أضف|اضف|ضيف|أنشئ|انشئ|جدول|حدد)[^.!؟?]{0,60}(?:حدث|موعد|جلسة|حصة)/u
 
 export function parseDirectActionRequest(message: string): DirectAction | null {
   const arabicTaskMatch = message.match(
@@ -29,7 +33,7 @@ export function parseDirectActionRequest(message: string): DirectAction | null {
   if (arabicReminderMatch?.[1]?.trim()) return { type: 'create_task', title: cleanLabel(arabicReminderMatch[1]) }
 
   const arabicEventMatch = message.match(
-    /^(?:(?:من فضلك|لو سمحت|ممكن)\s+)?(?:أضف|اضف|أنشئ|انشئ|جدول|حدد)\s+(?:حدث|موعد)\s+(.+?)\s+(?:يوم|في)\s+(\d{4}-\d{2}-\d{2})\s+(?:من\s+)?([01]\d|2[0-3]):([0-5]\d)\s+(?:إلى|الى|حتى)\s+([01]\d|2[0-3]):([0-5]\d)\s*[؟?]?$/u
+    /^(?:(?:من فضلك|لو سمحت|ممكن)\s+)?(?:أضف|اضف|ضيف|أنشئ|انشئ|جدول|حدد)\s+(?:حدث|موعد|جلسة|حصة)\s+(.+?)\s+(?:يوم|في)\s+(\d{4}-\d{2}-\d{2})\s+(?:من\s+)?([01]\d|2[0-3]):([0-5]\d)\s+(?:إلى|الى|حتى)\s+([01]\d|2[0-3]):([0-5]\d)\s*[؟?]?$/u
   )
   if (arabicEventMatch) {
     const [, title, date, startHour, startMinute, endHour, endMinute] = arabicEventMatch
@@ -108,7 +112,7 @@ export function parseDirectActionRequest(message: string): DirectAction | null {
   }
 
   const createEventMatch = message.match(
-    new RegExp(`^${requestPrefix}(?:add|create|schedule)\\s+(?:a\\s+)?event\\s+(.+?)\\s+on\\s+(\\d{4}-\\d{2}-\\d{2})\\s+from\\s+([01]\\d|2[0-3]):([0-5]\\d)\\s+to\\s+([01]\\d|2[0-3]):([0-5]\\d)\\s*\\??$`, 'i')
+    new RegExp(`^${requestPrefix}(?:add|create|schedule|put)\\s+(?:a\\s+)?${eventModifier}${eventNoun}\\s+(.+?)\\s+(?:on|for)\\s+(\\d{4}-\\d{2}-\\d{2})\\s+from\\s+([01]\\d|2[0-3]):([0-5]\\d)\\s+to\\s+([01]\\d|2[0-3]):([0-5]\\d)\\s*\\??$`, 'i')
   )
   if (createEventMatch) {
     const [, title, date, startHour, startMinute, endHour, endMinute] = createEventMatch
@@ -175,6 +179,13 @@ export function parseDirectActionRequest(message: string): DirectAction | null {
       startTime: `${startHour}:${startMinute}`,
       endTime: `${endHour}:${endMinute}`,
     }
+  }
+
+  if (
+    /\b(?:add|create|schedule|put)\b(?:\s+\w+){0,5}\s+\b(?:event|session|meeting|appointment)\b/i.test(message) ||
+    arabicEventIntent.test(message)
+  ) {
+    return { type: 'request_event_details' }
   }
 
   return null
