@@ -11,7 +11,7 @@ import { addDays, clock, iso, mins, weekStart } from '@/lib/time'
 import { cn } from '@/lib/utils'
 import { DayTasks } from '@/components/DayTasks'
 import { useEvents, createEvent, updateEvent, removeEvent, type EventRec } from '@/lib/events'
-import { useExams, getAcademicPeriod, getExamsForDate } from '@/lib/exams'
+import { useExams, getAcademicPeriod, getExamsForDate, FALL_2026_FINALS_PERIOD, FALL_2026_VACATION_PERIOD } from '@/lib/exams'
 import type { View } from '@/App'
 
 export function Schedule({ go }: { go: (v: View) => void }) {
@@ -35,6 +35,15 @@ export function Schedule({ go }: { go: (v: View) => void }) {
   const inFinals = period === 'finals'
   const inVacation = period === 'vacation'
   const isExamPeriod = inMidterm || inFinals
+  const fmtRange = (r: { start: string; end: string }) => {
+    const fmt = (d: string) => {
+      const [y, m, day] = d.split('-').map(Number)
+      return new Date(y, m - 1, day).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })
+    }
+    return `${fmt(r.start)} – ${fmt(r.end)}, ${r.end.slice(0, 4)}`
+  }
+  const finalsLabel = fmtRange(examData?.finalsPeriod ?? FALL_2026_FINALS_PERIOD)
+  const vacationLabel = fmtRange(examData?.vacationPeriod ?? FALL_2026_VACATION_PERIOD)
 
   const headerLabel = evs.length
     ? `${evs.length} ${
@@ -121,7 +130,7 @@ export function Schedule({ go }: { go: (v: View) => void }) {
           <div className="min-w-0">
             <span className="font-semibold block text-gold">Final Examination Period (No Regular Classes)</span>
             <span className="text-[11px] text-mute">
-              Dec 28, 2026 – Jan 13, 2027 · Rooms are assigned by your student code ({s.code || 'Not set'}). Personal events stay active.
+              {finalsLabel} · Rooms are assigned by your student code ({s.code || 'Not set'}). Personal events stay active.
             </span>
           </div>
         </div>
@@ -133,7 +142,7 @@ export function Schedule({ go }: { go: (v: View) => void }) {
           <div className="min-w-0">
             <span className="font-semibold block text-ink">End-of-Term Vacation</span>
             <span className="text-[11px] text-mute">
-              Jan 14 – Jan 31, 2027 · Regular classes resume next term. Your personal events remain fully available.
+              {vacationLabel} · Regular classes resume next term. Your personal events remain fully available.
             </span>
           </div>
         </div>

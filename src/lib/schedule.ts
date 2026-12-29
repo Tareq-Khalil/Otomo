@@ -64,7 +64,7 @@ export function eventsOn(
     const kind = getExamKind(exam)
     const { start, end } = getExamTime(examData ?? null, exam)
     const building = exam.building ?? examData?.building ?? '18'
-    const assignedRoom = s.code ? getRoomForCode(exam, s.code) : null
+    const assignedRoom = s.code ? getRoomForCode(exam, s.code) : (exam.defaultRoom ?? null)
     const roomStr = assignedRoom
       ? `B${building} · Room ${assignedRoom}`
       : `B${building} · Room by Student ID`

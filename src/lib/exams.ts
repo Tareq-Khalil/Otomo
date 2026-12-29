@@ -29,7 +29,8 @@ export interface Exam {
   start?: string        // HH:MM override
   end?: string          // HH:MM override
   building?: string     // Building override
-  notes?: string        // Additional official notes (e.g. Old Bylaw rooms)
+  defaultRoom?: string  // Used when exam applies to all students in one room
+  notes?: string        // Additional official notes (e.g. Old Bylaw / other levels rooms)
 }
 
 export interface ExamData {
@@ -158,15 +159,15 @@ export function getUpcomingExams(data: ExamData, today: string): Exam[] {
  */
 export function getRoomForCode(exam: Exam, studentCode: string): string | null {
   const code = studentCode.replace(/\D/g, '')  // keep digits only
-  if (!code) return null
+  if (!code) return exam.defaultRoom ?? null
   const num = parseInt(code, 10)
-  if (isNaN(num)) return null
+  if (isNaN(num)) return exam.defaultRoom ?? null
   for (const r of exam.rooms) {
     const lo = parseInt(r.from, 10)
     const hi = parseInt(r.to, 10)
     if (num >= lo && num <= hi) return r.room
   }
-  return null
+  return exam.defaultRoom ?? null
 }
 
 /**

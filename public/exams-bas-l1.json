@@ -1,0 +1,158 @@
+{
+  "faculty": "bas",
+  "level": 1,
+  "term": "Fall 2026 Final",
+  "building": "8",
+  "defaultTime": { "start": "09:30", "end": "12:30" },
+  "finalsDefaultTime": { "start": "09:30", "end": "12:30" },
+  "midtermWeek": { "start": "2026-11-08", "end": "2026-11-13" },
+  "finalsPeriod": { "start": "2026-12-28", "end": "2027-01-18" },
+  "vacationPeriod": { "start": "2027-01-19", "end": "2027-01-31" },
+  "exams": [
+    {
+      "id": "lra-208-bas-fall2026-final",
+      "kind": "final",
+      "courseCode": "LRA-208",
+      "courseName": "Safety and Risk Management",
+      "subtitle": "LRA-113 / LRA 208 / IME111 · 2 hrs",
+      "date": "2026-12-30",
+      "start": "11:30",
+      "end": "13:30",
+      "building": "18",
+      "instructor": "Dr. Ahmed Hamed",
+      "notes": "BAS rooms from LRA Fall 2026 Final Exams schedule (Building 18).",
+      "rooms": [
+        { "room": "G:13", "from": "720240039", "to": "720260066" },
+        { "room": "G:21", "from": "720260068", "to": "720260131" }
+      ]
+    },
+    {
+      "id": "bio-116-bas-fall2026-final",
+      "kind": "final",
+      "courseCode": "BIO-116",
+      "courseName": "Cell Biology",
+      "subtitle": "BIO Track · No. of Students: 90 · 3 hrs",
+      "date": "2027-01-04",
+      "start": "09:30",
+      "end": "12:30",
+      "building": "8",
+      "instructor": "Prof. Ahmed Osman",
+      "notes": "Students from other levels: Building 8, Room F1:6.",
+      "rooms": [
+        { "room": "F1:6", "from": "720260002", "to": "720260108" },
+        { "room": "G:41", "from": "720260109", "to": "720260130" }
+      ]
+    },
+    {
+      "id": "mth-111-bas-fall2026-final",
+      "kind": "final",
+      "courseCode": "MTH-111",
+      "courseName": "Mathematics (1)",
+      "subtitle": "CHM/MAS/PHY/SPS Track · with CSIT · No. of Students: 38 · 3 hrs",
+      "date": "2027-01-04",
+      "start": "09:30",
+      "end": "12:30",
+      "building": "8",
+      "instructor": "Dr. Mahmoud Khalaf",
+      "notes": "All BAS students taking MTH-111: Building 8, Room G:41.",
+      "defaultRoom": "G:41",
+      "rooms": []
+    },
+    {
+      "id": "bio-114-113-bas-fall2026-final",
+      "kind": "final",
+      "courseCode": "BIO-114 / BIO-113",
+      "courseName": "Biological Science Elective 1",
+      "subtitle": "BIO Track · BIO-114 Nutrition (51) / BIO-113 Evolution & Biodiversity (20) · 3 hrs",
+      "date": "2027-01-09",
+      "start": "09:30",
+      "end": "12:30",
+      "building": "8",
+      "instructor": "Prof. Amr NassrAllah / Prof. Marwa Fakhr",
+      "notes": "All BAS students: Building 8, Room G:41.",
+      "defaultRoom": "G:41",
+      "rooms": []
+    },
+    {
+      "id": "bio-112-bas-fall2026-final",
+      "kind": "final",
+      "courseCode": "BIO-112",
+      "courseName": "Introduction to Biological Sciences",
+      "subtitle": "CHM/MAS/PHY/SPS Track · No. of Students: 35 · 3 hrs",
+      "date": "2027-01-09",
+      "start": "09:30",
+      "end": "12:30",
+      "building": "8",
+      "instructor": "Prof. Wael ElSayed",
+      "notes": "All BAS students: Building 8, Room F1:6.",
+      "defaultRoom": "F1:6",
+      "rooms": []
+    },
+    {
+      "id": "chm-113-bas-fall2026-final",
+      "kind": "final",
+      "courseCode": "CHM-113",
+      "courseName": "Chemistry (1)",
+      "subtitle": "All BAS · 2 hrs",
+      "date": "2027-01-11",
+      "start": "09:30",
+      "end": "11:30",
+      "building": "8",
+      "instructor": "Prof. Mohamed ElKholey",
+      "notes": "Students from other levels: Building 8, Room F1:6.",
+      "rooms": [
+        { "room": "F1:6", "from": "720260001", "to": "720260077" },
+        { "room": "G:41", "from": "720260078", "to": "720260131" }
+      ]
+    },
+    {
+      "id": "geo-111-bas-fall2026-final",
+      "kind": "final",
+      "courseCode": "GEO-111",
+      "courseName": "Geology (1)",
+      "subtitle": "CHM/MAS/PHY/SPS Track · No. of Students: 34 · 2 hrs",
+      "date": "2027-01-13",
+      "start": "09:30",
+      "end": "11:30",
+      "building": "8",
+      "instructor": "Prof. Alaa Masoud",
+      "notes": "All BAS students: Building 8, Room F1:6.",
+      "defaultRoom": "F1:6",
+      "rooms": []
+    },
+    {
+      "id": "csc-115-bas-fall2026-final",
+      "kind": "final",
+      "courseCode": "CSC-115",
+      "courseName": "Introduction to Computer Science",
+      "subtitle": "All BAS · No. of Students: 107 · 3 hrs",
+      "date": "2027-01-16",
+      "start": "09:30",
+      "end": "12:30",
+      "building": "8",
+      "instructor": "Dr. Mostafa Elsayed",
+      "notes": "Students from other levels: Building 8, Room F1:6.",
+      "rooms": [
+        { "room": "F1:6", "from": "720260001", "to": "720260095" },
+        { "room": "G:41", "from": "720260096", "to": "720260131" }
+      ]
+    },
+    {
+      "id": "phy-113b-bas-fall2026-final",
+      "kind": "final",
+      "courseCode": "PHY-113B",
+      "courseName": "Physics (1)",
+      "subtitle": "All BAS · No. of Students: 133 · 2 hrs",
+      "date": "2027-01-18",
+      "start": "09:30",
+      "end": "11:30",
+      "building": "8",
+      "instructor": "Prof. Mohsen Ghali",
+      "notes": "Students from other levels: Building 8, Room G:41.",
+      "rooms": [
+        { "room": "F1:6", "from": "720260001", "to": "720260073" },
+        { "room": "G:41", "from": "720260074", "to": "720260131" }
+      ]
+    }
+  ]
+}

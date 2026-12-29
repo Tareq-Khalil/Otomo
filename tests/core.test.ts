@@ -331,3 +331,52 @@ test('End-of-term timetable transition preserves history, hides classes in final
   assert.equal(getAcademicPeriod(examData, '2027-02-01'), 'future')
   assert.equal(shouldHideRegularClasses(examData, '2027-02-01'), false)
 })
+
+test('BAS Level 1 final exams, LRA-208, multi-exam days, student-ID rooms, and transition periods', async () => {
+  const [examsRaw, dataRaw] = await Promise.all([
+    readFile(new URL('../public/exams-bas-l1.json', import.meta.url), 'utf8'),
+    readFile(new URL('../public/data-bas-l1.json', import.meta.url), 'utf8')
+  ])
+  const examData = JSON.parse(examsRaw) as ExamData
+  const data = JSON.parse(dataRaw) as Data
+
+  const ids = examData.exams.map(e => e.id)
+  assert.equal(new Set(ids).size, ids.length, 'Duplicate BAS exam IDs detected')
+  assert.equal(examData.exams.length, 9)
+
+  const byId = (id: string) => examData.exams.find(e => e.id === id)!
+  // LRA-208 in Building 18
+  assert.equal(getRoomForCode(byId('lra-208-bas-fall2026-final'), '720260066'), 'G:13')
+  assert.equal(getRoomForCode(byId('lra-208-bas-fall2026-final'), '720260068'), 'G:21')
+  // BIO-116, CHM-113, CSC-115, PHY-113B ID ranges
+  assert.equal(getRoomForCode(byId('bio-116-bas-fall2026-final'), '720260108'), 'F1:6')
+  assert.equal(getRoomForCode(byId('bio-116-bas-fall2026-final'), '720260109'), 'G:41')
+  assert.equal(getRoomForCode(byId('chm-113-bas-fall2026-final'), '720260077'), 'F1:6')
+  assert.equal(getRoomForCode(byId('chm-113-bas-fall2026-final'), '720260078'), 'G:41')
+  assert.equal(getRoomForCode(byId('csc-115-bas-fall2026-final'), '720260095'), 'F1:6')
+  assert.equal(getRoomForCode(byId('csc-115-bas-fall2026-final'), '720260096'), 'G:41')
+  assert.equal(getRoomForCode(byId('phy-113b-bas-fall2026-final'), '720260073'), 'F1:6')
+  assert.equal(getRoomForCode(byId('phy-113b-bas-fall2026-final'), '720260074'), 'G:41')
+  // All-student defaultRoom exams
+  assert.equal(getRoomForCode(byId('mth-111-bas-fall2026-final'), ''), 'G:41')
+  assert.equal(getRoomForCode(byId('bio-114-113-bas-fall2026-final'), '720260010'), 'G:41')
+  assert.equal(getRoomForCode(byId('bio-112-bas-fall2026-final'), '720260010'), 'F1:6')
+  assert.equal(getRoomForCode(byId('geo-111-bas-fall2026-final'), '720260010'), 'F1:6')
+
+  // Multi-exam days return both track exams
+  const student: State = {
+    name: 'BAS', username: 'bas', group: 1, section: 1,
+    faculty: 'bas', level: 1, isProvisionalStudent: false, code: '720260050',
+    theme: 'dark', lang: 'en', tasks: [], mine: []
+  }
+  const jan4 = eventsOn(student, data, new Date(2027, 0, 4), [], examData)
+  assert.deepEqual(jan4.map(e => e.course), ['BIO-116', 'MTH-111'])
+  const jan9 = eventsOn(student, data, new Date(2027, 0, 9), [], examData)
+  assert.deepEqual(jan9.map(e => e.course), ['BIO-114 / BIO-113', 'BIO-112'])
+
+  // Finals continue through Jan 18; vacation starts Jan 19
+  assert.equal(getAcademicPeriod(examData, '2027-01-18'), 'finals')
+  assert.equal(getAcademicPeriod(examData, '2027-01-19'), 'vacation')
+  assert.equal(getAcademicPeriod(examData, '2027-01-31'), 'vacation')
+  assert.equal(getAcademicPeriod(examData, '2027-02-01'), 'future')
+})
