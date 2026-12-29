@@ -19,10 +19,12 @@ export function Ticket({
 }) {
   const { data } = useApp()
   const isPersonal = Boolean(e.own || e.ownEventId)
+  const isFinal = e.isExam && e.examKind === 'final'
+  const examLabel = isFinal ? 'Final' : 'Midterm'
   const c = isPersonal
     ? { name: e.course, color: 'var(--accent)' }
     : e.isExam
-    ? { name: `${e.course} Midterm Examination`, color: '#eab308' }
+    ? { name: `${e.course} ${examLabel} Examination`, color: isFinal ? '#f59e0b' : '#eab308' }
     : info(data, e.course)
 
   const [t, ap] = clock(e.start).split(' ')
@@ -39,7 +41,7 @@ export function Ticket({
         state === 'now' && 'border-accent shadow-md shadow-accent/10',
         e.isExam && 'border-gold/60 bg-surface/90 shadow-sm ring-1 ring-gold/20'
       )}
-      style={{ borderLeft: `5px solid ${e.isExam ? '#eab308' : c.color}` }}
+      style={{ borderLeft: `5px solid ${e.isExam ? c.color : c.color}` }}
     >
       <div className="flex w-[4.6rem] shrink-0 flex-col items-center justify-center py-3">
         <span className="font-display text-xl font-semibold leading-none">{t}</span>
@@ -51,7 +53,7 @@ export function Ticket({
           <b className="truncate text-[15px] leading-tight text-ink">{c.name}</b>
           {e.isExam && (
             <span className="label inline-flex items-center gap-1 rounded bg-gold/15 px-1.5 py-0.5 !text-gold font-semibold !text-[9px]">
-              <GraduationCap size={11} /> Midterm
+              <GraduationCap size={11} /> {examLabel}
             </span>
           )}
           {state === 'now' && (

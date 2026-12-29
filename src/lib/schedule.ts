@@ -1,15 +1,27 @@
-import type { Data, Ev, Own, State } from './types'
-import { iso, mins, addDays } from './time'
-import type { EventRec } from './events'
-import { getExamForDate, getRoomForCode, isMidtermWeek, type ExamData } from './exams'
-import { forStudentSection } from './studentSchedule'
+import type { Data, Ev, Own, State } from './types.ts'
+import { iso, mins, addDays } from './time.ts'
+import type { EventRec } from './events.ts'
+import {
+  getExamKind,
+  getExamsForDate,
+  getExamTime,
+  getRoomForCode,
+  shouldHideRegularClasses,
+  type ExamData,
+  type ExamKind
+} from './exams.ts'
+import { forStudentSection } from './studentSchedule.ts'
 
-export { forStudentSection } from './studentSchedule'
+export { forStudentSection } from './studentSchedule.ts'
 
 export type Row = Ev & {
   own?: Own
   ownEventId?: string
+  date?: string
   isExam?: boolean
+  examKind?: ExamKind
+  examBuilding?: string
+  examNotes?: string
   subtitle?: string | null
 }
 
@@ -38,42 +50,51 @@ export function eventsOn(
   examData?: ExamData | null
 ): Row[] {
   const dIso = iso(d)
-  const isMidterm = isMidtermWeek(examData ?? null, dIso)
+  const hideRegular = shouldHideRegularClasses(examData ?? null, dIso)
 
-  // 1. Regular classes: only active if NOT during midterm week
-  const regularClasses: Row[] = isMidterm
+  // 1. Regular classes: hidden during midterm week, finals period, and post-exam vacation.
+  // Historical dates (e.g. Dec 21-27, 2026) and future terms (Feb 2027+) remain intact.
+  const regularClasses: Row[] = hideRegular
     ? []
     : forStudentSection(s, data).filter(e => e.day === d.getDay())
 
-  // 2. Midterm exam for this date, if any
-  const exam = getExamForDate(examData ?? null, dIso)
-  const examRows: Row[] = []
-  if (exam) {
+  // 2. Official examinations for this date (supports midterms & finals, multiple per day)
+  const exams = getExamsForDate(examData ?? null, dIso)
+  const examRows: Row[] = exams.map(exam => {
+    const kind = getExamKind(exam)
+    const { start, end } = getExamTime(examData ?? null, exam)
+    const building = exam.building ?? examData?.building ?? '18'
     const assignedRoom = s.code ? getRoomForCode(exam, s.code) : null
     const roomStr = assignedRoom
-      ? `B18 · Room ${assignedRoom}`
-      : 'B18 · Room by Student ID'
+      ? `B${building} · Room ${assignedRoom}`
+      : `B${building} · Room by Student ID`
 
-    examRows.push({
+    return {
       course: exam.courseCode,
-      title: 'Midterm Exam (中間試験)',
+      title: kind === 'final' ? 'Final Exam (期末試験)' : 'Midterm Exam (中間試験)',
       subtitle: exam.subtitle,
+      date: dIso,
       day: d.getDay(),
-      start: examData?.defaultTime.start ?? '09:00',
-      end: examData?.defaultTime.end ?? '10:15',
+      start,
+      end,
       room: roomStr,
       staff: exam.instructor,
-      isExam: true
-    })
-  }
+      isExam: true,
+      examKind: kind,
+      examBuilding: building,
+      examNotes: exam.notes
+    }
+  })
 
-  // 3. User's personal events: read from IndexedDB events if supplied, else fallback to legacy s.mine
+  // 3. User's personal events: NEVER hidden by exam or vacation periods.
+  // Read from IndexedDB events if supplied, else fallback to legacy s.mine
   const personalRows: Row[] = dbEvents
     ? dbEvents
         .filter(m => !m.deletedAt && m.date === dIso)
         .map(m => ({
           course: m.title,
           title: 'Personal',
+          date: m.date,
           day: d.getDay(),
           start: m.startTime,
           end: m.endTime,
@@ -86,6 +107,7 @@ export function eventsOn(
         .map(m => ({
           course: m.course,
           title: m.title,
+          date: m.date,
           day: d.getDay(),
           start: m.start,
           end: m.end,

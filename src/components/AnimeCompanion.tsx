@@ -4,7 +4,7 @@ import { Sparkles, MessageCircle, Heart, Star } from 'lucide-react'
 import { OtomoCharacter, type MascotMood } from './OtomoCharacter'
 import { useApp } from '@/lib/store'
 import { useTasks } from '@/lib/tasks'
-import { useExams, getExamForDate, isMidtermWeek } from '@/lib/exams'
+import { useExams, getAcademicPeriod, getExamForDate, getExamKind } from '@/lib/exams'
 import { iso } from '@/lib/time'
 
 const ANIME_QUOTES = [
@@ -21,7 +21,10 @@ export function AnimeCompanion() {
   const todayIso = iso(new Date())
   const { examData } = useExams(s.faculty || 'foe', s.level || 1)
   const todayExam = getExamForDate(examData, todayIso)
-  const inMidterm = isMidtermWeek(examData, todayIso)
+  const period = getAcademicPeriod(examData, todayIso)
+  const inMidterm = period === 'midterm'
+  const inFinals = period === 'finals'
+  const inVacation = period === 'vacation'
 
   const openTasks = tasks.filter(t => t.status !== 'done').length
 
@@ -35,8 +38,16 @@ export function AnimeCompanion() {
   let defaultMood: MascotMood = 'welcome'
 
   if (todayExam) {
-    primaryMsg = `Midterm exam today, ${userHandle}: ${todayExam.courseCode} in Building 18! You’ve got this! 応援してるよ！`
+    const label = getExamKind(todayExam) === 'final' ? 'Final' : 'Midterm'
+    const bldg = todayExam.building ?? examData?.building ?? '18'
+    primaryMsg = `${label} exam today, ${userHandle}: ${todayExam.courseCode} in Building ${bldg}! You’ve got this! 応援してるよ！`
     defaultMood = 'cheering'
+  } else if (inFinals) {
+    primaryMsg = `Finals period, ${userHandle}! Review your notes and take breaks! 必勝！`
+    defaultMood = 'studying'
+  } else if (inVacation) {
+    primaryMsg = `End-of-term vacation, ${userHandle}! Rest up and enjoy your break! お疲れ様！`
+    defaultMood = 'resting'
   } else if (inMidterm) {
     primaryMsg = `Midterm week, ${userHandle}! Review your lecture notes and stay calm! 必勝！`
     defaultMood = 'studying'

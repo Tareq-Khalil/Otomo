@@ -12,7 +12,18 @@ import { threeWay, type Fields } from '../src/lib/merge.ts'
 import { addDays, clock, dur, iso, mins, secsOf, weekStart } from '../src/lib/time.ts'
 import { getGroupForSection, getGroups, getSections, isSupported } from '../src/lib/faculties.ts'
 import { isData, type Data, type State } from '../src/lib/types.ts'
-import { getUpcomingExams, type Exam, type ExamData } from '../src/lib/exams.ts'
+import {
+  getAcademicPeriod,
+  getExamKind,
+  getExamsForDate,
+  getExamTime,
+  getRoomForCode,
+  getUpcomingExams,
+  shouldHideRegularClasses,
+  type Exam,
+  type ExamData
+} from '../src/lib/exams.ts'
+import { eventsOn } from '../src/lib/schedule.ts'
 import { withBasSchedule } from '../src/lib/basSchedule.ts'
 import { forStudentSection } from '../src/lib/studentSchedule.ts'
 
@@ -222,4 +233,101 @@ test('CSIT Level 1 timetable data covers all five sections and core courses', as
       }
     }
   }
+})
+
+test('FoE Level 1 final exams data integrity, uniqueness, and student-ID rooms', async () => {
+  const json = await readFile(new URL('../public/exams-foe-l1.json', import.meta.url), 'utf8')
+  const examData = JSON.parse(json) as ExamData
+
+  const ids = examData.exams.map(e => e.id)
+  assert.equal(new Set(ids).size, ids.length, 'Duplicate exam IDs detected')
+
+  const finals = examData.exams.filter(e => getExamKind(e) === 'final')
+  assert.equal(finals.length, 6)
+  assert.deepEqual(
+    finals.map(e => ({ code: e.courseCode, date: e.date, time: getExamTime(examData, e) })),
+    [
+      { code: 'LRA-113', date: '2026-12-30', time: { start: '11:30', end: '13:30' } },
+      { code: 'MTH-111', date: '2027-01-02', time: { start: '09:30', end: '12:30' } },
+      { code: 'PHY-111', date: '2027-01-04', time: { start: '09:30', end: '12:30' } },
+      { code: 'MTR-111', date: '2027-01-09', time: { start: '09:30', end: '12:30' } },
+      { code: 'CHM-111', date: '2027-01-11', time: { start: '09:30', end: '12:30' } },
+      { code: 'IME-111', date: '2027-01-13', time: { start: '09:30', end: '12:30' } }
+    ]
+  )
+
+  const byId = (id: string) => examData.exams.find(e => e.id === id)!
+  // LRA-113 multi-range checks
+  assert.equal(getRoomForCode(byId('lra-113-fall2026-final'), '120260083'), 'G:08')
+  assert.equal(getRoomForCode(byId('lra-113-fall2026-final'), '120260200'), 'F1:01')
+  assert.equal(getRoomForCode(byId('lra-113-fall2026-final'), '620260065'), 'F1:14')
+  assert.equal(getRoomForCode(byId('lra-113-fall2026-final'), '720260068'), 'G:21')
+  // PHY-111 final uses G:21 for 120260614-120260615 (different from midterm)
+  assert.equal(getRoomForCode(byId('phy-111-fall2026-final'), '120260612'), 'G:13')
+  assert.equal(getRoomForCode(byId('phy-111-fall2026-final'), '120260614'), 'G:21')
+  assert.equal(getRoomForCode(byId('phy-111-fall2026-mid'), '120260614'), 'G:13')
+  // CHM-111 vs IME-111 final ranges differ
+  assert.equal(getRoomForCode(byId('chm-111-fall2026-final'), '120260070'), 'G:08')
+  assert.equal(getRoomForCode(byId('ime-111-fall2026-final'), '120260070'), 'G:09')
+  // Midterm rooms preserved
+  assert.equal(getRoomForCode(byId('mth-111-fall2026-mid'), '120260150'), 'F1:01')
+  assert.equal(getExamsForDate(examData, '2026-12-30').length, 1)
+})
+
+test('End-of-term timetable transition preserves history, hides classes in finals/vacation, keeps personal events', async () => {
+  const [examsRaw, dataRaw] = await Promise.all([
+    readFile(new URL('../public/exams-foe-l1.json', import.meta.url), 'utf8'),
+    readFile(new URL('../public/data.json', import.meta.url), 'utf8')
+  ])
+  const examData = JSON.parse(examsRaw) as ExamData
+  const data = JSON.parse(dataRaw) as Data
+
+  const student: State = {
+    name: 'Test', username: 'test', group: 1, section: 1,
+    faculty: 'foe', level: 1, isProvisionalStudent: true, code: '120260200',
+    theme: 'dark', lang: 'en', tasks: [], mine: []
+  }
+
+  const personal = [
+    {
+      id: 'p-finals', owner: 'local', title: 'Study LRA', date: '2026-12-30',
+      startTime: '15:00', endTime: '17:00', createdAt: 1, updatedAt: 1, serverVersion: null, deletedAt: null
+    },
+    {
+      id: 'p-vac', owner: 'local', title: 'Trip', date: '2027-01-20',
+      startTime: '10:00', endTime: '12:00', createdAt: 1, updatedAt: 1, serverVersion: null, deletedAt: null
+    }
+  ]
+
+  // Period A: Historical regular week (Dec 21-27, 2026)
+  assert.equal(getAcademicPeriod(examData, '2026-12-23'), 'regular')
+  assert.equal(shouldHideRegularClasses(examData, '2026-12-23'), false)
+  const dec23 = eventsOn(student, data, new Date(2026, 11, 23), personal, examData)
+  assert.ok(dec23.length > 0 && dec23.every(e => !e.isExam))
+
+  // Period B: Finals period (Dec 28, 2026 - Jan 13, 2027)
+  assert.equal(getAcademicPeriod(examData, '2026-12-28'), 'finals')
+  assert.equal(shouldHideRegularClasses(examData, '2026-12-28'), true)
+  const dec28 = eventsOn(student, data, new Date(2026, 11, 28), personal, examData)
+  assert.equal(dec28.length, 0)
+
+  const dec30 = eventsOn(student, data, new Date(2026, 11, 30), personal, examData)
+  assert.equal(dec30.length, 2) // LRA-113 final + personal event
+  assert.equal(dec30[0].course, 'LRA-113')
+  assert.equal(dec30[0].examKind, 'final')
+  assert.equal(dec30[0].room, 'B18 · Room F1:01')
+  assert.equal(dec30[0].start, '11:30')
+  assert.equal(dec30[0].end, '13:30')
+  assert.equal(dec30[1].ownEventId, 'p-finals')
+
+  // Period C: Vacation (Jan 14 - Jan 31, 2027)
+  assert.equal(getAcademicPeriod(examData, '2027-01-14'), 'vacation')
+  assert.equal(getAcademicPeriod(examData, '2027-01-31'), 'vacation')
+  const jan20 = eventsOn(student, data, new Date(2027, 0, 20), personal, examData)
+  assert.equal(jan20.length, 1)
+  assert.equal(jan20[0].ownEventId, 'p-vac')
+
+  // Future term (Feb 1, 2027+) is NOT permanently disabled
+  assert.equal(getAcademicPeriod(examData, '2027-02-01'), 'future')
+  assert.equal(shouldHideRegularClasses(examData, '2027-02-01'), false)
 })

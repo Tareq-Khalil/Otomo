@@ -1,10 +1,13 @@
 {
   "faculty": "foe",
   "level": 1,
-  "term": "Fall 2026 Midterm",
+  "term": "Fall 2026 Midterm & Final",
   "building": "18",
   "defaultTime": { "start": "09:00", "end": "10:15" },
+  "finalsDefaultTime": { "start": "09:30", "end": "12:30" },
   "midtermWeek": { "start": "2026-11-08", "end": "2026-11-13" },
+  "finalsPeriod": { "start": "2026-12-28", "end": "2027-01-13" },
+  "vacationPeriod": { "start": "2027-01-14", "end": "2027-01-31" },
   "exams": [
     {
       "id": "mth-111-fall2026-mid",
@@ -93,6 +96,147 @@
         { "room": "F1:19", "from": "120260405", "to": "120260494" },
         { "room": "F1:14", "from": "120260495", "to": "120260586" },
         { "room": "G:13",  "from": "120260587", "to": "120260615" }
+      ]
+    },
+    {
+      "id": "lra-113-fall2026-final",
+      "kind": "final",
+      "courseCode": "LRA-113",
+      "courseName": "Safety and Risk Management",
+      "subtitle": "LRA-113 / LRA 208 / IME111 · 2 hrs",
+      "date": "2026-12-30",
+      "start": "11:30",
+      "end": "13:30",
+      "building": "18",
+      "instructor": "Dr. Ahmed Hamed",
+      "rooms": [
+        { "room": "G:08",  "from": "120240069", "to": "120260083" },
+        { "room": "G:09",  "from": "120260084", "to": "120260188" },
+        { "room": "F1:01", "from": "120260189", "to": "120260288" },
+        { "room": "F1:05", "from": "120260290", "to": "120260379" },
+        { "room": "F1:10", "from": "120260380", "to": "120260461" },
+        { "room": "F1:19", "from": "120260462", "to": "120260573" },
+        { "room": "F1:14", "from": "120260574", "to": "120260615" },
+        { "room": "F1:14", "from": "120210242", "to": "120230212" },
+        { "room": "F1:14", "from": "320210041", "to": "320240143" },
+        { "room": "F1:14", "from": "620260065", "to": "620260065" },
+        { "room": "G:13",  "from": "720240039", "to": "720260066" },
+        { "room": "G:21",  "from": "720260068", "to": "720260131" }
+      ]
+    },
+    {
+      "id": "mth-111-fall2026-final",
+      "kind": "final",
+      "courseCode": "MTH-111",
+      "courseName": "Mathematics (1)",
+      "subtitle": "Calculus + Linear Algebra · 3 hrs (New & Old Bylaw)",
+      "date": "2027-01-02",
+      "start": "09:30",
+      "end": "12:30",
+      "building": "18",
+      "instructor": "Prof. Waheed Zahra and Prof. Ahmed Elsaid",
+      "notes": "Old Bylaw (MTH 111): Building 18, Room G:13.",
+      "rooms": [
+        { "room": "G:08",  "from": "120240069", "to": "120260061" },
+        { "room": "G:09",  "from": "120260062", "to": "120260148" },
+        { "room": "F1:01", "from": "120260149", "to": "120260238" },
+        { "room": "F1:05", "from": "120260239", "to": "120260321" },
+        { "room": "F1:10", "from": "120260322", "to": "120260404" },
+        { "room": "F1:19", "from": "120260405", "to": "120260494" },
+        { "room": "F1:14", "from": "120260495", "to": "120260586" },
+        { "room": "G:13",  "from": "120260587", "to": "120260615" }
+      ]
+    },
+    {
+      "id": "phy-111-fall2026-final",
+      "kind": "final",
+      "courseCode": "PHY-111",
+      "courseName": "Physics (1)",
+      "subtitle": "3 hrs (New & Old Bylaw) · Also PHY 121 Physics (2) (Old Bylaw)",
+      "date": "2027-01-04",
+      "start": "09:30",
+      "end": "12:30",
+      "building": "18",
+      "instructor": "Dr. Sayed Soliman and Dr. Amr Hussein",
+      "notes": "Old Bylaw PHY 111 and PHY 121: Building 18, Room G:21.",
+      "rooms": [
+        { "room": "G:08",  "from": "120240037", "to": "120260025" },
+        { "room": "G:09",  "from": "120260026", "to": "120260109" },
+        { "room": "F1:01", "from": "120260110", "to": "120260200" },
+        { "room": "F1:05", "from": "120260201", "to": "120260285" },
+        { "room": "F1:10", "from": "120260286", "to": "120260372" },
+        { "room": "F1:19", "from": "120260373", "to": "120260449" },
+        { "room": "F1:14", "from": "120260450", "to": "120260547" },
+        { "room": "G:13",  "from": "120260548", "to": "120260612" },
+        { "room": "G:21",  "from": "120260614", "to": "120260615" }
+      ]
+    },
+    {
+      "id": "mtr-111-fall2026-final",
+      "kind": "final",
+      "courseCode": "MTR-111",
+      "courseName": "Mechanics",
+      "subtitle": "Statics + Dynamics · 3 hrs (New Bylaw) / MCE 111 (Old Bylaw)",
+      "date": "2027-01-09",
+      "start": "09:30",
+      "end": "12:30",
+      "building": "18",
+      "instructor": "Dr. Ahmed Askr",
+      "notes": "Old Bylaw (MCE 111): Building 18, Room F1:14.",
+      "rooms": [
+        { "room": "G:08",  "from": "120240069", "to": "120260089" },
+        { "room": "G:09",  "from": "120260090", "to": "120260195" },
+        { "room": "F1:01", "from": "120260197", "to": "120260295" },
+        { "room": "F1:05", "from": "120260296", "to": "120260384" },
+        { "room": "F1:10", "from": "120260385", "to": "120260466" },
+        { "room": "F1:19", "from": "120260467", "to": "120260580" },
+        { "room": "F1:14", "from": "120260582", "to": "120260615" }
+      ]
+    },
+    {
+      "id": "chm-111-fall2026-final",
+      "kind": "final",
+      "courseCode": "CHM-111",
+      "courseName": "Chemistry (1)",
+      "subtitle": "1 hr (New Bylaw) / 2 hrs (Old Bylaw) · Slot 09:30–12:30",
+      "date": "2027-01-11",
+      "start": "09:30",
+      "end": "12:30",
+      "building": "18",
+      "instructor": "Dr. Naglaa",
+      "notes": "Old Bylaw (CHM 111): Building 18, Room G:13.",
+      "rooms": [
+        { "room": "G:08",  "from": "120240198", "to": "120260070" },
+        { "room": "G:09",  "from": "120260071", "to": "120260157" },
+        { "room": "F1:01", "from": "120260160", "to": "120260245" },
+        { "room": "F1:05", "from": "120260247", "to": "120260328" },
+        { "room": "F1:10", "from": "120260329", "to": "120260411" },
+        { "room": "F1:19", "from": "120260412", "to": "120260503" },
+        { "room": "F1:14", "from": "120260504", "to": "120260593" },
+        { "room": "G:13",  "from": "120260594", "to": "120260615" }
+      ]
+    },
+    {
+      "id": "ime-111-fall2026-final",
+      "kind": "final",
+      "courseCode": "IME-111",
+      "courseName": "Engineering Drawings",
+      "subtitle": "2 hrs (New Bylaw) / IME 121, 3 hrs (Old Bylaw)",
+      "date": "2027-01-13",
+      "start": "09:30",
+      "end": "12:30",
+      "building": "18",
+      "instructor": "Prof. Mohamed Nassef and Dr. Ibrahim Maher",
+      "notes": "Old Bylaw (IME 121): Building 18, Room G:13. BIO 121 (with CSIT) is also scheduled on this date in Building 17, Room F1:16.",
+      "rooms": [
+        { "room": "G:08",  "from": "120240146", "to": "120260068" },
+        { "room": "G:09",  "from": "120260069", "to": "120260156" },
+        { "room": "F1:01", "from": "120260157", "to": "120260245" },
+        { "room": "F1:05", "from": "120260247", "to": "120260328" },
+        { "room": "F1:10", "from": "120260329", "to": "120260411" },
+        { "room": "F1:19", "from": "120260412", "to": "120260504" },
+        { "room": "F1:14", "from": "120260505", "to": "120260595" },
+        { "room": "G:13",  "from": "120260597", "to": "120260615" }
       ]
     }
   ]

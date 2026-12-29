@@ -14,7 +14,7 @@ import {
 } from '@/lib/tasks'
 import { createEvent as idbCreateEvent, listEvents as idbListEvents, updateEvent as idbUpdateEvent } from '@/lib/events'
 import { eventsOn, forStudentSection, info } from '@/lib/schedule'
-import { getRoomForCode, getUpcomingExams, isMidtermWeek, type ExamData } from '@/lib/exams'
+import { getExamKind, getExamTime, getRoomForCode, getUpcomingExams, isMidtermWeek, type ExamData } from '@/lib/exams'
 import { addDays, iso } from '@/lib/time'
 import { proposeMemory } from './memory'
 import { searchConversations } from './conversations'
@@ -120,7 +120,7 @@ const lookupSchedule: ToolDefinition = {
           date,
           day: dayNames[e.day],
           course: e.course,
-          courseName: e.ownEventId || e.own ? e.course : e.isExam ? `${e.course} Midterm` : info(data, e.course).name,
+          courseName: e.ownEventId || e.own ? e.course : e.isExam ? `${e.course} ${e.examKind === 'final' ? 'Final' : 'Midterm'}` : info(data, e.course).name,
           title: e.title,
           time: `${e.start} - ${e.end}`,
           room: e.room,
@@ -172,7 +172,7 @@ const lookupSchedule: ToolDefinition = {
           day: dayNames[d.getDay()],
           date: iso(d),
           course: e.course,
-          courseName: e.ownEventId || e.own ? e.course : e.isExam ? `${e.course} Midterm` : info(data, e.course).name,
+          courseName: e.ownEventId || e.own ? e.course : e.isExam ? `${e.course} ${e.examKind === 'final' ? 'Final' : 'Midterm'}` : info(data, e.course).name,
           title: e.title,
           time: `${e.start} - ${e.end}`,
           room: e.room,
@@ -502,15 +502,19 @@ const lookupExams: ToolDefinition = {
         },
       }
     }
-    const list = upcoming.map(e => ({
-      courseCode: e.courseCode,
-      courseName: e.courseName,
-      subtitle: e.subtitle,
-      date: e.date,
-      time: `${examData.defaultTime.start} - ${examData.defaultTime.end}`,
-      room: ctx.state.code ? getRoomForCode(e, ctx.state.code) : null,
-      instructor: e.instructor,
-    }))
+    const list = upcoming.map(e => {
+      const { start, end } = getExamTime(examData, e)
+      return {
+        kind: getExamKind(e),
+        courseCode: e.courseCode,
+        courseName: e.courseName,
+        subtitle: e.subtitle,
+        date: e.date,
+        time: `${start} - ${end}`,
+        room: ctx.state.code ? getRoomForCode(e, ctx.state.code) : null,
+        instructor: e.instructor,
+      }
+    })
     return {
       success: true,
       data: {

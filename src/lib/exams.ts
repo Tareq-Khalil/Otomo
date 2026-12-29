@@ -2,6 +2,15 @@ import { useCallback, useEffect, useState } from 'react'
 
 // ─── Types ───────────────────────────────────────────────────────────────────
 
+export type ExamKind = 'midterm' | 'final'
+
+export type AcademicPeriod = 'regular' | 'midterm' | 'finals' | 'vacation' | 'future'
+
+export interface DateRange {
+  start: string // YYYY-MM-DD (inclusive)
+  end: string   // YYYY-MM-DD (inclusive)
+}
+
 export interface ExamRoom {
   room: string
   from: string
@@ -16,6 +25,11 @@ export interface Exam {
   date: string          // YYYY-MM-DD
   instructor: string
   rooms: ExamRoom[]
+  kind?: ExamKind
+  start?: string        // HH:MM override
+  end?: string          // HH:MM override
+  building?: string     // Building override
+  notes?: string        // Additional official notes (e.g. Old Bylaw rooms)
 }
 
 export interface ExamData {
@@ -24,19 +38,50 @@ export interface ExamData {
   term: string
   building: string
   defaultTime: { start: string; end: string }
-  midtermWeek: { start: string; end: string }
+  midtermWeek: DateRange
+  finalsPeriod?: DateRange
+  vacationPeriod?: DateRange
+  finalsDefaultTime?: { start: string; end: string }
   exams: Exam[]
 }
 
+// ─── Academic Transition Constants ───────────────────────────────────────────
+
+/** Official Fall 2026 final examination window (inclusive). */
+export const FALL_2026_FINALS_PERIOD: DateRange = {
+  start: '2026-12-28',
+  end: '2027-01-13'
+}
+
+/** End-of-term vacation window after Fall 2026 finals (inclusive). */
+export const FALL_2026_VACATION_PERIOD: DateRange = {
+  start: '2027-01-14',
+  end: '2027-01-31'
+}
+
+/** Start of the next academic term (timetable system remains active for future terms). */
+export const SPRING_2027_START = '2027-02-01'
+
 // ─── Helpers ─────────────────────────────────────────────────────────────────
 
+function inRange(date: string, range: DateRange): boolean {
+  return date >= range.start && date <= range.end
+}
+
 /**
- * Returns the exam scheduled on a given date, or null if none.
+ * Returns all exams scheduled on a given date (YYYY-MM-DD).
+ */
+export function getExamsForDate(data: ExamData | null, date: string): Exam[] {
+  if (!data) return []
+  return data.exams.filter(e => e.date === date)
+}
+
+/**
+ * Returns the first exam scheduled on a given date, or null if none.
  * `date` is a YYYY-MM-DD string.
  */
 export function getExamForDate(data: ExamData | null, date: string): Exam | null {
-  if (!data) return null
-  return data.exams.find(e => e.date === date) ?? null
+  return getExamsForDate(data, date)[0] ?? null
 }
 
 /**
@@ -44,7 +89,61 @@ export function getExamForDate(data: ExamData | null, date: string): Exam | null
  */
 export function isMidtermWeek(data: ExamData | null, date: string): boolean {
   if (!data) return false
-  return date >= data.midtermWeek.start && date <= data.midtermWeek.end
+  return inRange(date, data.midtermWeek)
+}
+
+/**
+ * Returns whether a given date falls within the final examination period.
+ */
+export function isFinalsPeriod(data: ExamData | null, date: string): boolean {
+  return inRange(date, data?.finalsPeriod ?? FALL_2026_FINALS_PERIOD)
+}
+
+/**
+ * Returns whether a given date falls within the post-examination vacation period.
+ */
+export function isVacationPeriod(data: ExamData | null, date: string): boolean {
+  return inRange(date, data?.vacationPeriod ?? FALL_2026_VACATION_PERIOD)
+}
+
+/**
+ * Centralized academic period classifier for any calendar date (YYYY-MM-DD).
+ * - 'midterm'  : Fall 2026 midterm week (no regular classes; midterms shown)
+ * - 'finals'   : Dec 28, 2026 – Jan 13, 2027 (no regular classes; finals shown)
+ * - 'vacation' : Jan 14, 2027 – Jan 31, 2027 (no regular classes; personal events only)
+ * - 'future'   : Feb 1, 2027 onwards (next term; system preserved)
+ * - 'regular'  : Historical/regular academic dates (e.g. Dec 21–27, 2026)
+ */
+export function getAcademicPeriod(data: ExamData | null, date: string): AcademicPeriod {
+  if (isMidtermWeek(data, date)) return 'midterm'
+  if (isFinalsPeriod(data, date)) return 'finals'
+  if (isVacationPeriod(data, date)) return 'vacation'
+  if (date >= SPRING_2027_START) return 'future'
+  return 'regular'
+}
+
+/**
+ * Returns true when official regular lectures/sections must be hidden.
+ * Personal events are NEVER affected by this check.
+ */
+export function shouldHideRegularClasses(data: ExamData | null, date: string): boolean {
+  const period = getAcademicPeriod(data, date)
+  return period === 'midterm' || period === 'finals' || period === 'vacation'
+}
+
+export function getExamKind(exam: Exam): ExamKind {
+  return exam.kind ?? 'midterm'
+}
+
+export function getExamTime(data: ExamData | null, exam: Exam): { start: string; end: string } {
+  const fallback =
+    getExamKind(exam) === 'final'
+      ? (data?.finalsDefaultTime ?? { start: '09:30', end: '12:30' })
+      : (data?.defaultTime ?? { start: '09:00', end: '10:15' })
+  return {
+    start: exam.start ?? fallback.start,
+    end: exam.end ?? fallback.end
+  }
 }
 
 export function getUpcomingExams(data: ExamData, today: string): Exam[] {

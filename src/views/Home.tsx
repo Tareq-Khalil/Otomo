@@ -78,7 +78,11 @@ export function Home({ go }: { go: (v: View) => void }) {
                 <div className="mt-3 flex items-center gap-4">
                   <div className="min-w-0 flex-1">
                     <h2 className="font-display text-3xl font-semibold leading-tight">
-                      {nx.e.isExam ? `${nx.e.course} Midterm` : info(data, nx.e.course).name}
+                      {nx.e.isExam
+                        ? `${nx.e.course} ${nx.e.examKind === 'final' ? 'Final' : 'Midterm'}`
+                        : nx.e.own || nx.e.ownEventId
+                        ? nx.e.course
+                        : info(data, nx.e.course).name}
                     </h2>
                     <p className="label mt-3">{[nx.e.title, `${clock(nx.e.start)} – ${clock(nx.e.end)}`, nx.e.room].filter(Boolean).join(' · ')}</p>
                     <p className="mt-3 font-mono text-sm text-accent">
